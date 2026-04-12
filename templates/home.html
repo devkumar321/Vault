@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-    {% block title %}Home | Invento{% endblock %}
-    {% block content %}
-        <div class="container">
-            <a href="{{ url_for('login') }}" class="btn btn-large btn-primary btn-block">Sign In</a>
-
-        </div>
-    {% endblock %}
+{% block title %}Home | Invento{% endblock %}
+{% block content %}
+<div class="container">
+    <nav>
+        <h1>Welcome {{ username }}</h1>
+        <p>Email Id {{ email }}</p>
+        <a href="" class="btn btn-warning btn-large btn-block">Sign Out</a>
+    </nav>
+</div>
+{% endblock %}
