@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Customer | Invento{% endblock %}
+{% block content %}
+    <h2>Customer Add Form</h2>
+    <form action="{{ url_for('add_customer') }}" method="POST">
+        <label class="form-label">Customer/Driver name</label>
+        <input class="form-control mb-2" type="text" name="customer_name" required>
+        <label class="form-label">Vehicle Number</label>
+        <input class="form-control mb-2" type="text" name="vehicle_number" required>
+        <label class="form-label">Mobile Number</label>
+        <input class="form-control mb-2" type="text" name="mobile_number" required>
+        <label class="form-label">Vehicle Model</label>
+        <input class="form-control mb-2" type="text" name="vehicle_model" required>
+        <label class="form-label">Chassis Number</label>
+        <input class="form-control mb-2" type="text" name="chassis_number" required>
+
+        <button type="submit" class="btn btn-large btn-primary btn-block w-25 sign-in-btn">
+            Add Customer
+        </button>
+    </form>
+
+{% endblock  %}

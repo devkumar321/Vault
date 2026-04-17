@@ -1,8 +1,16 @@
 {% extends "base.html" %}
     {% block title %}Invento{% endblock %}
     {% block content %}
-        <div class="container">
-            <a href="{{ url_for('signin') }}" class="btn btn-large btn-primary btn-block">Sign In</a>
-            <a href="{{ url_for('signup') }}" class="btn btn-primary btn-large btn-block">Sign Up</a>
+
+        <div class="d-flex justify-content-center align-items-center vh-100">
+            <div class="text-center">
+                {% if current_user.is_authenticated %}
+                    <p>(You are already logged in.)</p>
+                {% else %}
+                <h1><strong>Invento</strong></h1>
+                <a href="{{ url_for('login') }}" class="btn btn-large btn-primary btn-block ">Log In</a>
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-large btn-block m-1">Register</a>
+                {% endif %}
+            </div>
         </div>
     {% endblock %}

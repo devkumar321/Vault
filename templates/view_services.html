@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Customers List | Invento {% endblock %}
+{% block content %}
+  <h3>Vehicles Service List</h3>
+    {% if customers %}
+  <table class="table table-hover table-bordered">
+      <thead class="cust-head">
+          <tr>
+              <th>Arrival Date</th>
+              <th>Customer Name</th>
+              <th>Vehicle Model</th>
+              <th>Vehicle Number</th>
+              <th>Mobile Number</th>
+              <th>Add Spares</th>
+          </tr>
+      </thead>
+
+      <tbody class="cust-body">
+          {% for customer in customers %}
+          <tr>
+              <td>{{ services.date}}</td>
+              <td>{{ services.customer_name }}</td>
+              <td>{{ services.vehicle_model }}</td>
+              <td>{{ services.vehicle_number }}</td>
+              <td>{{ services.mobile_number }}</td>
+              <td>
+                  <img src="../static/images/plus-24.png" alt="clipboard-image" class=" ms-3 clipboard-img">
+              </td>
+          </tr>
+          {% endfor %}
+      </tbody>
+  </table>
+    {% else %}
+    <p>No data available</p>
+    {% endif %}
+{% endblock %}
+{% block scripts %}{% endblock %}
