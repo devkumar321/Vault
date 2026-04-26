@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Add Spare | Invento{% endblock %}
+{% block content %}
+    <div>
+        <h3 class="mb-3">Add Spare</h3>
+        <form action="{{ url_for('add_spare') }}" method="POST" class="col-5">
+            <div class="form-floating mb-3">
+                <input type="text" name="part_code" class="form-control" placeholder="Part Code" required>
+                <label>Part Code</label>
+            </div>
+            <div class="form-floating mb-3">
+                <input type="text" name="part_description" class="form-control" placeholder="Part Description" required>
+                <label>Part Description</label>
+            </div>
+            <div class="form-floating mb-3">
+                <input type="text" name="quantity" class="form-control" placeholder="Quantity" required>
+                <label>Quantity</label>
+            </div>
+            <div class="form-floating mb-3">
+                <input type="number" name="price" class="form-control" placeholder="Price" required>
+                <label>Price</label>
+            </div>
+            <button class="btn btn-large btn-primary btn-block w-25 sign-in-btn">Add</button>
+        </form>
+    </div>
+{% endblock %}

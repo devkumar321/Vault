@@ -35,10 +35,10 @@ class User(UserMixin, db.Model):
 class Customer(db.Model):
     id : Mapped[int] = mapped_column(Integer, primary_key=True)
     customer_name : Mapped[str] = mapped_column(String(100))
-    vehicle_number : Mapped[str] = mapped_column(String(30))
+    vehicle_number : Mapped[str] = mapped_column(String(30), unique=True)
     mobile_number : Mapped[str] = mapped_column(String(30))
     vehicle_model : Mapped[str] = mapped_column(String(50))
-    chassis_number : Mapped[str] = mapped_column(String(50))
+    chassis_number : Mapped[str] = mapped_column(String(50), unique=True)
 
 # Service Entry Log Details stores in database
 class ServiceLog(db.Model):
@@ -46,16 +46,37 @@ class ServiceLog(db.Model):
     arrival_date : Mapped[str] = mapped_column(String(100))
     service_type : Mapped[str] = mapped_column(String(50))
     customer_name : Mapped[str] = mapped_column(String(100))
-    vehicle_number : Mapped[str] = mapped_column(String(30))
+    vehicle_number : Mapped[str] = mapped_column(String(30), unique=True)
     mobile_number : Mapped[str] = mapped_column(String(30))
     vehicle_model : Mapped[str] = mapped_column(String(50))
     chassis_number : Mapped[str] = mapped_column(String(50))
     vehicle_reading : Mapped[str] = mapped_column(String(50))
     vehicle_complaints : Mapped[str] = mapped_column(Text)
 
+# Complaints stores in database
 class Complaint(db.Model):
     id : Mapped[int] = mapped_column(Integer, primary_key=True)
     complaint_name : Mapped[str] = mapped_column(String(100))
+
+# Adding Spare details to database
+class Spare(db.Model):
+    id : Mapped[int] = mapped_column(Integer, primary_key=True)
+    part_code: Mapped[str] = mapped_column(String(100), unique=True)
+    part_description: Mapped[str] = mapped_column(String(100))
+    quantity: Mapped[int] = mapped_column(Integer)
+    price: Mapped[int] = mapped_column(Integer)
+
+# Merging service and spare tables
+class ServiceSpare(db.Model):
+    id : Mapped[int] = mapped_column(Integer, primary_key=True)
+    service_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("service_log.id"))
+    spare_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("spare.id"))
+
+    quantity_used : Mapped[int] = mapped_column(Integer)
+
+    # Relationships
+    service = relationship("ServiceLog", backref="spares_used")
+    spare = relationship("Spare")
 
 with app.app_context():
     db.create_all()
@@ -66,8 +87,8 @@ def home():
     print(current_user)
     return render_template('index.html')
 
-
-# Add Customer Route
+# Adding Routes
+# Add Customer route
 @app.route('/add_customer', methods=['GET', 'POST'])
 @login_required
 def add_customer():
@@ -92,11 +113,9 @@ def add_customer():
         db.session.add(new_customer)
         db.session.commit()
         return redirect(url_for('view_customers'))
-
     return render_template('add_customer.html')
 
-
-# Add Complaint Route
+# Add Complaint route
 @app.route('/add_complaint', methods=['GET', 'POST'])
 def add_complaint():
     if request.method == 'POST':
@@ -117,24 +136,7 @@ def add_complaint():
 
     return render_template('add_complaint.html')
 
-
-# Select the random complaint route
-@app.route('/search_complaints')
-def search_complaints():
-    query = request.args.get('q', "")
-    results = db.session.execute(
-        db.select(Complaint)
-        .where(Complaint.complaint_name.ilike(f"%{query}%"))
-        .limit(10)
-    ).scalars().all()
-
-    return jsonify([
-        {"id": c.id, "name": c.complaint_name}
-        for c in results
-    ])
-
-
-# Add Service Route
+# Add Service route
 @app.route('/add_service', methods=['GET', 'POST'])
 @login_required
 def add_service():
@@ -179,21 +181,162 @@ def add_service():
                            service_types=service_types,
                            )
 
+# Add Spare route
+@app.route('/add_spare', methods=['GET', 'POST'])
+@login_required
+def add_spare():
+
+    if request.method == 'POST':
+        part_code = request.form['part_code']
+        part_description = request.form['part_description']
+        quantity = request.form['quantity']
+        price = request.form['price']
+
+        # Checks if the spare details are in the database
+        result = db.session.execute(db.select(Spare).where(Spare.part_code == part_code)).scalar()
+
+        if result:
+            return redirect(url_for('add_spare'))
+
+        new_spare = Spare(
+            part_code=part_code,
+            part_description=part_description,
+            quantity=quantity,
+            price=price,
+        )
+        db.session.add(new_spare)
+        db.session.commit()
+        return redirect(url_for('add_spare'))
+
+    return render_template('add_spare.html')
+
+# Add Spares to service vehicle route
+@app.route('/add_vehicle_spares/<int:service_id>', methods=['GET', 'POST'])
+@login_required
+def add_vehicle_spares(service_id):
+
+    service = ServiceLog.query.get(service_id) # tracking customer details
+    print(service) # customer debug
+    if request.method == 'POST':
+        part_code = request.form['part_code']
+        quantity = int(request.form['quantity'])
+
+        spare = db.session.execute(
+            db.select(Spare).where(Spare.part_code == part_code)
+        ).scalar()
+
+        # check stock
+        if spare.quantity < quantity:
+            return "Not enough stock"
+
+        # check existing entry
+        existing = db.session.execute(
+            db.select(ServiceSpare).where(
+                ServiceSpare.service_id == service.id,
+                ServiceSpare.spare_id == spare.id
+            )
+        ).scalar()
+
+        if existing:
+            existing.quantity_used += quantity
+        else:
+            new_item = ServiceSpare(
+                service_id=service.id,
+                spare_id=spare.id,
+                quantity_used=quantity
+            )
+            db.session.add(new_item)
+
+        # reduce stock
+        spare.quantity -= quantity
+
+        db.session.commit()
+
+        return redirect(url_for('add_vehicle_spares', service_id=service.id))
+
+    return render_template('add_vehicle_spares.html', service=service)
+
+
+# Deletion Routes
+# vehicle-spare deletion route
+@app.route('/delete_vehicle_spare/<int:item_id>/<int:service_id>', methods=['GET', 'POST'])
+@login_required
+def delete_vehicle_spare(item_id, service_id):
+    item = db.session.get(ServiceSpare, item_id)
+
+    if not item:
+        return "Item not found"
+
+    # Restore stock
+    spare = item.spare
+    spare.quantity += item.quantity_used
+
+    # Delete entry
+    db.session.delete(item)
+    db.session.commit()
+
+    return redirect(url_for('add_vehicle_spares', service_id=service_id))
+
+# Searching Routes
+# Select the random complaint route
+@app.route('/search_complaints')
+@login_required
+def search_complaints():
+    query = request.args.get('q', "")
+    results = db.session.execute(
+        db.select(Complaint)
+        .where(Complaint.complaint_name.ilike(f"%{query}%"))
+        .limit(10)
+    ).scalars().all()
+
+    return jsonify([
+        {"id": c.id, "name": c.complaint_name}
+        for c in results
+    ])
+
+# Searching the required spare for servicing vehicle
+@app.route('/search_spare', methods=['GET', 'POST'])
+def search_spare():
+
+    service_id = request.args.get('service_id')
+    query = request.args.get('q', "")
+    results = db.session.execute(
+        db.select(Spare).where(
+            or_(
+            Spare.part_code.ilike(f"%{query}%"),
+            Spare.part_description.ilike(f"%{query}%"))
+        ).limit(10)
+    ).scalars().all()
+
+
+    return render_template(
+        'partials/spare_rows.html',
+        results=results,
+        service_id=service_id
+    )
+
 
 # Displaying Routes
-# Customers route
+# Customers view route
 @app.route('/customers')
 @login_required
 def view_customers():
     customers = db.session.execute(db.select(Customer)).scalars().all()
     return render_template('view_customers.html', customers=customers)
 
-# Services route
+# Servicing vehicles view route
 @app.route('/services')
 @login_required
 def view_services():
     services = db.session.execute(db.select(ServiceLog)).scalars().all()
     return render_template('view_services.html', services=services)
+
+# Inventory view route
+@app.route('/inventory', methods=['GET', 'POST'])
+@login_required
+def view_inventory():
+    spares_details = db.session.execute(db.select(Spare)).scalars().all()
+    return render_template('inventory.html', inventory=spares_details)
 
 
 # User Login/Logout Routes

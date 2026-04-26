@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Inventory | Invento{% endblock %}
+{% block content %}
+    <div>
+
+
+        {% if inventory %}
+        <table class="table table-hover table-bordered">
+            <thead class="cust-head">
+            <tr>
+                <th>Part Code</th>
+                <th>Part Name</th>
+                <th>Quantity</th>
+                <th>Price Per Piece</th>
+                <th>Total Value</th>
+<!--                <th></th>-->
+            </tr>
+            </thead>
+            <tbody class="cust-body">
+            {% for spare in inventory %}
+            <tr>
+                <td>{{ spare.part_code }}</td>
+                <td>{{ spare.part_description }}</td>
+                <td>{{ spare.quantity }}</td>
+                <td>{{ spare.price }}</td>
+                <td>{{ (spare.quantity * spare.price) }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No data found.</p>
+        {% endif %}
+    </div>
+
+{% endblock %}
+{% block scripts %}{% endblock %}

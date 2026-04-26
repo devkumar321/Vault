@@ -1,0 +1,51 @@
+{% for item in results %}
+
+<form method="POST"
+      action="{{ url_for('add_vehicle_spares', service_id=service_id) }}"
+      class="form-control border rounded p-3 mb-2 d-flex align-items-center gap-5">
+
+        <!-- Part Code -->
+        <div style="width: 120px;">
+            <strong>{{ item.part_code }}</strong>
+            <input type="hidden" name="part_code" value="{{ item.part_code }}">
+        </div>
+
+        <!-- Description -->
+        <div style="width: 200px;">
+            {{ item.part_description }}
+        </div>
+
+        <!-- Stock -->
+        <div style="width: 100px;">
+            Stock: {{ item.quantity }}
+        </div>
+
+        <!-- Price -->
+        <div style="width: 100px;">
+            ₹{{ item.price }}
+        </div>
+
+        <!-- Quantity Input -->
+        <div style="width: 100px;">
+            <input type="number"
+                   name="quantity"
+                   min="1"
+                   max="{{ item.quantity }}"
+                   class="form-control"
+                   placeholder="Qty"
+                   required>
+        </div>
+
+        <!-- Add Button -->
+        <div>
+            <button type="submit" class="btn btn-sm btn-success"
+                {% if item.quantity == 0 %}
+                    disabled
+                {% endif %}>
+                Add
+            </button>
+        </div>
+
+</form>
+
+{% endfor %}

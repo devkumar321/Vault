@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Spares | Invento{% endblock %}
+{% block content %}
+<div>
+    <h3>Customer Vehicle Overview</h3>
+    <table class="table table-hover table-bordered">
+        <thead class="cust-head">
+        <tr>
+            <th>Arrival Date</th>
+            <th>Customer Name</th>
+             <th>Vehicle Number</th>
+        </tr>
+        </thead>
+        <tbody class="cust-body">
+        <tr>
+            <td>{{ service.arrival_date }}</td>
+            <td>{{ service.customer_name }}</td>
+            <td>{{ service.vehicle_number}}</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+<div>
+    <h6>Search for Spares</h6>
+    <input type="text"
+           class="form-control mb-2"
+           id="searchBox"
+           autocomplete="off"
+           placeholder="Search Spare by name or code...">
+    <div id="searchResults"></div>
+    <h5 class="mt-4">Used Spares</h5>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Part Code</th>
+                <th>Part Name</th>
+                <th>Quantity Added</th>
+                <th>Part Price</th>
+                <th>Total</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in service.spares_used %}
+            <tr>
+                <td>{{ item.spare.part_code }}</td>
+                <td>{{ item.spare.part_description }}</td>
+                <td>{{ item.quantity_used }}</td>
+                <td>{{ item.spare.price }}</td>
+                <td>${{ item.quantity_used * item.spare.price }}</td>
+                <td>
+                  <a href="{{ url_for('delete_vehicle_spare', item_id=item.id, service_id=service.id ) }}" methods="POST">
+                      <img src="{{ url_for('static', filename='images/minus-48.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
+                  </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!--Billing Section Link-->
+<a href="#">
+    <button class="btn btn-outline-success btn-medium rounded px-3">
+        Next
+    </button>
+</a>
+{% endblock %}
+{% block scripts %}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+        let searchBox = document.getElementById("searchBox");
+        let resultsDiv = document.getElementById("searchResults");
+
+        if (!searchBox) return;
+
+        searchBox.addEventListener("input", function() {
+
+            let query = this.value.trim();
+
+            if (query.length < 2) {
+                resultsDiv.innerHTML = "";
+                return;
+            }
+
+            fetch(`/search_spare?q=${query}&service_id={{ service.id }}`)
+                .then(res => res.text())
+                .then(html => {
+                    resultsDiv.innerHTML = html;   // ✅ ONLY THIS
+                })
+                .catch(err => console.error(err));
+
+            });
+
+        });
+    </script>
+{% endblock %}

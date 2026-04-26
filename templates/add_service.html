@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Service Log | Invento{% endblock %}
 {% block content %}
+<div>
     <h3><strong>Service Entry Form</strong></h3>
-    <form action="{{ url_for('add_service') }}" method="POST" autocomplete="off">
+    <form action="{{ url_for('add_service') }}" method="POST" autocomplete="off" class="col-4">
         <label class="form-label">Arrival Date</label>
-        <input type="date" name="arrival-date" class="form-control mb-2" required>
+        <input type="date" name="arrival_date" class="form-control mb-2" required>
 
         <label class="form-label">Service Type</label>
         <input name="service_type" list="service_types" class="form-control mb-2" type="text" required>
@@ -50,16 +51,16 @@
         <label class="form-label">Selected Complaints</label>
         <textarea id="complaints" name="vehicle_complaints"
                   class="form-control mb-3"
-                  rows="4"
+                  rows="7"
                   placeholder="Selected complaints will appear here"></textarea>
 
 
 <!--        Service adding button-->
         <button type="submit" class="btn btn-large btn-primary btn-block w-25 sign-in-btn">
-            Add Service
+            Add
         </button>
     </form>
-
+</div>
 {% endblock %}
 {% block scripts %}
     <script>
