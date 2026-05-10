@@ -1,0 +1,44 @@
+{% for item in results %}
+
+    <form action="{{ url_for('add_vehicle_labour', service_id=service_id) }}"
+          method="POST"
+          class="form-control border rounded p-3 mb-2 d-flex align-items-center gap-5">
+
+        <input type="hidden" name="labour_code" value="{{ item.labour_code }}">
+        <div style="width: 120px;">
+            <strong>{{ item.labour_code }}</strong>
+        </div>
+
+        <div style="width: 150px;">
+            {{ item.labour_description }}
+        </div>
+
+        <div style="width: 100px;">
+            ₹{{ item.labour_cost }}
+        </div>
+
+        <button type="submit" class="btn btn-success btn-sm">
+            Add
+        </button>
+    </form>
+
+{% endfor %}
+<script>
+{% block scripts %}
+
+    function addLabour(code) {
+    const serviceId = "{{ service_id }}";
+
+    fetch(`/add_labour/${serviceId}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: `labour_code=${code}`
+    })
+    .then(() => {
+        location.reload();
+    });
+}
+{% endblock %}
+</script>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Add Labour | Invento{% endblock %}
+{% block content %}
+<h5>Labour Entry Form</h5>
+<form action="{{ url_for('add_labour') }}" autocomplete="off" method="POST">
+
+<!--    Labour Code-->
+    <div class="form-floating mb-2">
+        <input type="text" name="labour_code" class="form-control" id="labourCode" placeholder="Labour Code" required>
+        <label for="labourCode">Labour Code</label>
+    </div>
+
+<!--    Labour Description-->
+    <div class="form-floating mb-2">
+        <input type="text" name="labour_description" class="form-control" id="labourDescription" placeholder="Labour Description" required>
+        <label for="labourDescription">Labour Description</label>
+    </div>
+
+<!--    Labour Cost-->
+    <div class="form-floating mb-2">
+        <input type="number" name="labour_cost" class="form-control" id="labourCost" placeholder="Labour Cost" required>
+        <label for="labourCost">Labour Cost</label>
+    </div>
+
+    <!--Labour form save button-->
+    <button type="submit" class="btn btn-large btn-primary btn-block w-25 sign-in-btn">
+        Add
+    </button>
+
+</form>
+{% endblock %}

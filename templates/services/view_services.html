@@ -3,7 +3,7 @@
 {% block content %}
     <h3>Vehicles Service List</h3>
     {% if services %}
-    <table class="table table-hover table-bordered">
+    <table class="table table-hover table-bordered services-table">
       <thead class="cust-head">
           <tr>
               <th>Arrival Date</th>
@@ -11,19 +11,19 @@
               <th>Vehicle Model</th>
               <th>Vehicle Number</th>
               <th>Mobile Number</th>
-              <th>Add Spares</th>
+              <th class="action-button">Action</th>
           </tr>
       </thead>
 
       <tbody class="cust-body">
           {% for service in services %}
           <tr>
-              <td>{{ service.arrival_date}}</td>
+              <td>{{ service.arrival_date }}</td>
               <td>{{ service.customer_name }}</td>
               <td>{{ service.vehicle_model }}</td>
               <td>{{ service.vehicle_number }}</td>
               <td>{{ service.mobile_number }}</td>
-              <td>
+              <td class="text-center align-middle">
                   <a href="{{ url_for('add_vehicle_spares', service_id=service.id ) }}" methods="POST">
                       <img src="{{ url_for('static', filename='images/plus-24.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
                   </a>

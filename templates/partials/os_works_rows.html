@@ -1,0 +1,33 @@
+{% for item in results %}
+<form method="POST" action="{{ url_for('add_vehicle_os_work', service_id=service_id) }}"
+      class="d-flex gap-2 mb-2 osw-form">
+
+    <!-- Hidden code -->
+    <input type="hidden" name="ow_code" value="{{ item.ow_code }}">
+
+    <!-- Display -->
+    <div style="width: 120px;">
+        <strong>{{ item.ow_code }}</strong>
+    </div>
+
+    <div style="width: 200px;">
+        {{ item.ow_description }}
+    </div>
+
+    <!-- USER INPUT (IMPORTANT) -->
+    <input type="number"
+           name="cost"
+           class="form-control"
+           placeholder="Enter cost"
+           required>
+
+    <button type="submit" class="btn btn-success btn-sm">
+        Add
+    </button>
+
+</form>
+{% endfor %}
+
+{% block scripts %}
+
+{% endblock %}

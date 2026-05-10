@@ -14,7 +14,7 @@
 </head>
 <body class="d-flex">
 {% if current_user.is_authenticated %}
-
+<div class="sidebar">
     <div class="flex-shrink-0 p-3" style="width: 200px;">
         <a href="/" class="d-flex align-items-center pb-3 mb-3 link-body-emphasis text-decoration-none border-bottom">
             <svg class="bi pe-none me-2" width="30" height="24" aria-hidden="true"><use xlink:href="#bootstrap"></use></svg>
@@ -46,6 +46,21 @@
                         <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Weekly</a></li>
                         <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Monthly</a></li>
                         <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Annually</a></li>
+                    </ul>
+                </div>
+            </li>
+
+            <!--            Employee Section-->
+            <li class="mb-1">
+                <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#employee-collapse" aria-expanded="false">
+                    Employees
+                </button>
+                <div class="collapse" id="employee-collapse">
+                    <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
+                        <li><a href="{{ url_for('add_employee') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Employee</a></li>
+                        <li><a href="{{ url_for('view_employees') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Employees</a></li>
+<!--                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Shipped</a></li>-->
+<!--                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Returned</a></li>-->
                     </ul>
                 </div>
             </li>
@@ -83,14 +98,29 @@
             <!--            Service Log Section-->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#service-log-collapse" aria-expanded="false">
-                    Service
+                    Services
                 </button>
                 <div class="collapse" id="service-log-collapse">
                     <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
                         <li><a href="{{ url_for('add_service') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Service</a></li>
                         <li><a href="{{ url_for('add_complaint') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Complaint</a></li>
-                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Labours</a></li>
+
                         <li><a href="{{ url_for('view_services') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Services</a></li>
+                    </ul>
+                </div>
+            </li>
+
+              <!--            Employee Section-->
+            <li class="mb-1">
+                <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#charges-collapse" aria-expanded="false">
+                    Labour Charges
+                </button>
+                <div class="collapse" id="charges-collapse">
+                    <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
+                        <li><a href="{{ url_for('add_labour') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Labour</a></li>
+                        <li><a href="{{ url_for('add_ow') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Outside work</a></li>
+                        <li><a href="{{ url_for('view_labours') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Labours</a></li>
+                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Outside Works</a></li>
                     </ul>
                 </div>
             </li>
@@ -117,14 +147,40 @@
 {% else %}
 
 {% endif %}
-
+</div>
 <!--   Block content Elements-->
 <div class="flex-grow-1 p-4">
     {% block content %}{% endblock %}
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-{% block scripts %}
 
+<!--Flashing Messages -->
+<div class="flash-container position-fixed top-0 end-0 p-3" style="z-index: 1050;">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show shadow" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/invoice.js') }}"></script>
+<script>
+{% block scripts %}
+  document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(el => {
+                el.style.transition = "opacity 0.5s";
+                el.style.opacity = "0";
+                setTimeout(() => el.remove(), 500);
+            });
+        }, 3000);
+  });
 {% endblock %}
+</script>
 </body>
 </html>

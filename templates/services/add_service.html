@@ -37,13 +37,16 @@
         <label class="form-label">Vehicle Reading</label>
         <input class="form-control mb-2" type="text" name="vehicle_reading" required>
 
+        <label class="form-label">Technician</label>
+        <input class="form-control mb-2" type="text" name="technician">
+
 
 <!--        Complaint Selection Code-->
         <h6>Search for complaints</h6>
         <input type="text"
-               class="form-control mb-2"
                id="searchBox"
-               autocomplete="off"
+               data-url="{{ url_for('search_complaints') }}"
+               class="form-control mb-2"
                placeholder="Search Complaints...">
         <div id="searchResults"></div>
 
@@ -62,54 +65,55 @@
     </form>
 </div>
 {% endblock %}
+
 {% block scripts %}
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
 
-            let searchBox = document.getElementById("searchBox");
-            let resultsDiv = document.getElementById("searchResults");
-            let textarea = document.getElementById("complaints");
+    const searchBox = document.getElementById("searchBox");
+    const resultsDiv = document.getElementById("searchResults");
+    const textarea = document.getElementById("complaints");
 
-            if (!searchBox) return;  // safety check
+    if (!searchBox) return;
 
-            searchBox.addEventListener("input", function() {
+    // Get URL from HTML (IMPORTANT)
+    const searchUrl = searchBox.dataset.url;
 
-                let query = this.value;
+    searchBox.addEventListener("input", function () {
 
-                if (query.length < 2) {
-                    resultsDiv.innerHTML = "";
-                    return;
-                }
+        const query = this.value;
 
-                fetch(`/search_complaints?q=${query}`)
-                    .then(res => res.json())
-                    .then(data => {
+        if (query.length < 2) {
+            resultsDiv.innerHTML = "";
+            return;
+        }
 
-                        resultsDiv.innerHTML = "";
+        fetch(`${searchUrl}?q=${query}`)
+            .then(res => res.json())
+            .then(data => {
 
-                        data.forEach(item => {
+                resultsDiv.innerHTML = "";
 
-                            let el = document.createElement("span");
-                            el.className = "badge bg-secondary m-1";
-                            el.textContent = item.name;
-                            el.style.cursor = "pointer";
+                data.forEach(item => {
 
-                            el.onclick = function() {
+                    let el = document.createElement("span");
+                    el.className = "badge bg-secondary m-1";
+                    el.textContent = item.name;
+                    el.style.cursor = "pointer";
 
-                                let line = "- " + item.name;
+                    el.onclick = function () {
+                        let line = "- " + item.name;
 
-                                if (!textarea.value.includes(line)) {
-                                    textarea.value += (textarea.value ? "\n" : "") + line;
-                                }
-                            };
+                        if (!textarea.value.includes(line)) {
+                            textarea.value += (textarea.value ? "\n" : "") + line;
+                        }
+                    };
 
-                            resultsDiv.appendChild(el);
-                        });
-
-                    });
+                    resultsDiv.appendChild(el);
+                });
 
             });
 
-        });
-    </script>
+    });
+
+});
 {% endblock %}

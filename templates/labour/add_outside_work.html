@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Add OW | Invento{% endblock %}
+{% block content %}
+<h5>Outside Work Entry Form</h5>
+<form action="{{ url_for('add_ow') }}" autocomplete="off" method="POST">
+
+    <!--Outside work code-->
+    <div class="form-floating mb-2">
+        <input type="text" name="ow_code" class="form-control" id="OwCode" placeholder="Outside work code" required>
+        <label for="OwCode">Outside work code</label>
+    </div>
+
+    <!--Outside Work Description-->
+    <div class="form-floating mb-2">
+        <input type="text" name="ow_description" class="form-control" id="OwDescription" placeholder="Outside work description" required>
+        <label for="OwDescription">Outside work description</label>
+    </div>
+
+    <!--form save button-->
+    <button type="submit" class="btn btn-large btn-primary btn-block w-25 sign-in-btn">
+        Add
+    </button>
+
+</form>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Labours | Invento{% endblock %}
+{% block content %}
+    <h3>Labours Overview List</h3>
+
+    <table class="table table-bordered w-50">
+        <thead class="cust-head">
+            <tr>
+                <th>Labour Code</th>
+                <th>Labour Description</th>
+                <th>Labour Charges</th>
+                <th>Modify</th>
+                <th>Displaying Charges</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody class="cust-body">
+            {% for labour in labours %}
+            <tr>
+                <td>{{ labour.labour_code }}</td>
+                <td>{{ labour.labour_description }}</td>
+                <td>{{ labour.labour_cost }}</td>
+                <td>
+                    <input type="number">
+                </td>
+                <td>
+                    {{ labours.labour_cost }}
+                </td>
+                <td>
+                    {{ labours.labour_cost }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
