@@ -4,9 +4,12 @@
 <div>
     <h3><strong>Service Entry Form</strong></h3>
     <form action="{{ url_for('add_service') }}" method="POST" autocomplete="off" class="col-4">
+
+        <!--Arrival Date-->
         <label class="form-label">Arrival Date</label>
         <input type="date" name="arrival_date" class="form-control mb-2" required>
 
+        <!--Service Type-->
         <label class="form-label">Service Type</label>
         <input name="service_type" list="service_types" class="form-control mb-2" type="text" required>
         <datalist id="service_types">
@@ -15,33 +18,51 @@
             {% endfor %}
         </datalist>
 
-        <label class="form-label">Customer/Driver name</label>
-        <input class="form-control mb-2" type="text" name="customer_name" required>
-
+        <!--Vehicle Number Search-->
         <label class="form-label">Vehicle Number</label>
-        <input class="form-control mb-2" type="text" name="vehicle_number" required>
+        <input
+                id="vehicle_number"
+                class="form-control mb-2"
+                type="text"
+                name="vehicle_number"
+                required
+        >
 
+        <!--Driver Name-->
+        <label class="form-label">Customer/Driver name</label>
+        <input id="customer_name" class="form-control mb-2" type="text" name="customer_name" required>
+
+        <!--Mobile Number-->
         <label class="form-label">Mobile Number</label>
-        <input class="form-control mb-2" type="text" name="mobile_number" required>
+        <input id="mobile_number" class="form-control mb-2" type="text" name="mobile_number" required>
 
+        <!--Vehicle Model-->
         <label class="form-label">Vehicle Model</label>
-        <input list="vehicle_models" type="text" name="vehicle_model" class="form-control mb-2">
-        <datalist id="vehicle_models">
-            {% for model in vehicle_models %}
-                <option value="{{ model }}">{{ model }}</option>
-            {% endfor %}
-        </datalist>
-        <label class="form-label">Chassis Number</label>
-        <input class="form-control mb-2" type="text" name="chassis_number">
+        <input id="vehicle_model" type="text" name="vehicle_model" class="form-control mb-2">
 
+
+        <!--Chassis Number-->
+        <label class="form-label">Chassis Number</label>
+        <input id="chassis_number" class="form-control mb-2" type="text" name="chassis_number">
+
+        <!--Address-->
+        <label class="form-label">Address</label>
+        <input id="address" class="form-control mb-2" type="text" name="address">
+
+        <!--GST Number-->
+        <label class="form-label">GST Number</label>
+        <input id="gst_number" class="form-control mb-2" type="text" name="gst_number">
+
+        <!--Vehicle Reading-->
         <label class="form-label">Vehicle Reading</label>
         <input class="form-control mb-2" type="text" name="vehicle_reading" required>
 
+        <!--Technician-->
         <label class="form-label">Technician</label>
         <input class="form-control mb-2" type="text" name="technician">
 
 
-<!--        Complaint Selection Code-->
+        <!--Complaint Selection Code-->
         <h6>Search for complaints</h6>
         <input type="text"
                id="searchBox"
@@ -50,7 +71,7 @@
                placeholder="Search Complaints...">
         <div id="searchResults"></div>
 
-
+        <!--Complaint Viewing Code-->
         <label class="form-label">Selected Complaints</label>
         <textarea id="complaints" name="vehicle_complaints"
                   class="form-control mb-3"
@@ -58,7 +79,7 @@
                   placeholder="Selected complaints will appear here"></textarea>
 
 
-<!--        Service adding button-->
+        <!--Service adding button-->
         <button type="submit" class="btn btn-large btn-primary btn-block w-25 sign-in-btn">
             Add
         </button>
@@ -67,6 +88,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
 document.addEventListener("DOMContentLoaded", function () {
 
     const searchBox = document.getElementById("searchBox");
@@ -116,4 +138,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 });
+</script>
+<!-- Vehicle Search Code -->
+<script src="{{ url_for('static',filename='js/customer_search.js') }}"></script>
 {% endblock %}

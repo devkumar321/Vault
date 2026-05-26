@@ -49,11 +49,11 @@
                     </tr>
                     <tr>
                         <th>Address :</th>
-                        <td>{{ service.customer_name }}</td>
+                        <td>{{ service.address}}</td>
                     </tr>
                     <tr>
                         <th>GST Number :</th>
-                        <td>{{ service.customer_name }}</td>
+                        <td>{{ service.gst_number }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -107,12 +107,12 @@
             <tr>
                 <th style="width:5%;">S.No</th>
                 <th>Part Code</th>
-                <th style="width: 20%;">Part Description</th>
+                <th style="width: 20%;">Part/Service Description</th>
                 <th>HSN Code</th>
                 <th style="width:6%;">Qty</th>
                 <th>Unit Rate</th>
                 <th>Total price</th>
-                <th>Discount</th>
+                <th style="width: 7%;">Discount (%)</th>
                 <th>Taxable value</th>
                 <th>Tax %</th>
                 <th>Tax value</th>
@@ -125,15 +125,15 @@
                         <td>{{ loop.index }}</td>
                         <td>{{ item.spare.part_code }}</td>
                         <td>{{ item.spare.part_description }}</td>
-                        <td>NONE</td>
+                        <td>None</td>
                         <td>{{ item.quantity_used }}</td>
                         <td>{{ item.spare.price }}</td>
-                        <td>{{ item.quantity_used * item.spare.price }}</td>
-                        <td>{{ item.part_discount }}</td>
-                        <td>{{ item.quantity_used * item.spare.price }}</td>
+                        <td>{{ item.spare_total_value }}</td>
+                        <td>{{ item.spare_discount }}</td>
+                        <td>{{ item.spare_taxable_value }}</td>
                         <td>18%</td>
-                        <td></td>
-                        <td>{{ item.quantity_used * item.spare.price }}</td>
+                        <td>{{ item.spare_tax_value }}</td>
+                        <td>{{ item.spare_net_amt }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -146,34 +146,21 @@
     <div class="labour-details">
         <h6 class="table-headings">Labour Details</h6>
         <table class="table table-bordered inv-parts-table table-fixed">
-            <thead>
-            <tr>
-                <th style="width:5%;">S.No</th>
-                <th>Labour Code</th>
-                <th style="width: 20%;">Labour Description</th>
-                <th>HSN Code</th>
-                <th style="width:6%;">Quantity</th>
-                <th>Price</th>
-                <th>Total Price</th>
-                <th>Discount</th>
-                <th>Taxable value</th>
-                <th>Tax %</th>
-                <th>Net value</th>
-            </tr>
-            </thead>
             <tbody>
                 {% for item in service.labour_used%}
                     <tr>
-                        <td>{{ loop.index }}</td>
+                        <td style="width:5%;">{{ loop.index }}</td>
                         <td>{{ item.labour.labour_code }}</td>
-                        <td>{{ item.labour.labour_description }}</td>
+                        <td style="width: 20%;">{{ item.labour.labour_description }}</td>
                         <td>None</td>
-                        <td>1</td>
+                        <td style="width:6%;"></td>
                         <td>{{ item.labour.labour_cost }}</td>
-                        <td>{{ item.labour.labour_cost }}</td>
-                        <td></td>
+                        <td>{{ item.labour_total_value }}</td>
+                        <td style="width: 7%;">{{ item.labour_discount }}</td>
+                        <td>{{ item.labour_taxable_value }}</td>
                         <td>18%</td>
-                        <td>{{ item.labour.labour_cost }}</td>
+                        <td>{{ item.labour_tax_value }}</td>
+                        <td>{{ item.labour_net_amt }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -186,29 +173,21 @@
     <div class="additional-details">
     <h6 class="table-headings">Additional Details</h6>
         <table class="table table-bordered inv-parts-table table-fixed">
-            <thead>
-            <tr>
-                <th style="width: 5%;">S.No</th>
-                <th>Work Code</th>
-                <th style="width: 30%;">Work Description</th>
-                <th style="width: 6%;">Per Work</th>
-                <th>Price</th>
-                <th>Total value</th>
-                <th>Tax %</th>
-                <th>Net value</th>
-            </tr>
-            </thead>
             <tbody>
                 {% for item in service.os_works%}
                     <tr>
-                        <td>{{ loop.index }}</td>
+                        <td style="width:5%;">{{ loop.index }}</td>
                         <td>{{ item.additional_work.ow_code }}</td>
-                        <td>{{ item.additional_work.ow_description }}</td>
-                        <td>1</td>
+                        <td style="width: 20%;">{{ item.additional_work.ow_description }}</td>
+                        <td>None</td>
+                        <td style="width:6%;"></td>
                         <td>{{ item.cost }}</td>
                         <td>{{ item.cost }}</td>
+                        <td style="width: 7%;">{{ item.work_discount }}</td>
+                        <td>{{ item.work_taxable_value }}</td>
                         <td>18%</td>
-                        <td>{{ item.cost }}</td>
+                        <td>{{ item.work_tax_value }}</td>
+                        <td>{{ item.work_net_amt }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -224,46 +203,46 @@
             <tbody class="tax-mods">
                 <tr>
                     <td>CGST 9%</td>
-                    <td>100</td>
+                    <td>{{ service.cgst }}</td>
                 </tr>
                 <tr>
                     <td>SGST 9%</td>
-                    <td>100</td>
+                    <td>{{ service.sgst }}</td>
                 </tr>
                 <tr>
                     <th>Tax Total :</th>
-                    <td>200</td>
+                    <td>{{ service.total_tax_amount }}</td>
                 </tr>
                 <tr>
                     <th>Parts Total :</th>
-                    <td>0</td>
+                    <td>{{ service.spares_total }}</td>
                 </tr>
                 <tr>
                     <th>Labours Total :</th>
-                    <td>0</td>
+                    <td>{{ service.labour_total }}</td>
                 </tr>
                 <tr>
                     <th>Additional Works Total :</th>
-                    <td>0</td>
+                    <td>{{ service.work_total }}</td>
                 </tr>
                 <tr>
                     <th>(Parts+Labours+Additional Works) Total Amount :</th>
-                    <td>0</td>
+                    <td><strong>{{ service.total_amount }}</strong></td>
                 </tr>
                 <tr>
                     <th>Discount :</th>
-                    <td><stron>0</stron></td>
+                    <td>{{ service.total_discount_amount }}</td>
                 </tr>
                 <tr>
                     <th>Round off :</th>
-                    <td>0</td>
+                    <td>{{ service.round_off }}</td>
                 </tr>
                 <tr>
                     <th>Net Amount :</th>
-                    <td><strong>0</strong></td>
+                    <td><strong>{{ service.total_net_amount }}</strong></td>
                 </tr>
                 <tr>
-                    <td colspan="2" class="words-amount" >Amount in words | <strong>Rupees</strong></td>
+                    <td colspan="2" class="words-amount" >Amount in words | <strong>{{ service.amt_in_words }}</strong></td>
                 </tr>
             </tbody>
         </table>
@@ -275,33 +254,32 @@
     <div>
         <div class="cashier-details">
             <img src="" alt="Cashier-sign">
-            <p class="job-name">( Cashier )</p>
+            <p class="job-name">( Cashier Signature )</p>
         </div>
         <h6 class="company-rights">Rules for the Customers</h6>
-        <ul class="rules-list">
+        <ol class="rules-list">
             <li>
-                <p class="rule">hi</p>
+                <p class="rule">All disputes are subjected to District jurisdiction. </p>
             </li>
             <li>
-                <p class="rule">hi</p>
+                <p class="rule"> Our responsiblilty ceases after materials are delivered & we are not responsible for any loss or any damage.</p>
             </li>
             <li>
-                <p class="rule">hi</p>
+                <p class="rule">Goods once sold cannot be taken back.</p>
             </li>
             <li>
-                <p class="rule">hi</p>
+                <p class="rule">Interest @ 18% will be charged on amount remaining unpaid after 45 days of invoice date.</p>
             </li>
-        </ul>
+            <li>
+                <p class="rule">All replacements will be subject to our inspection approval. E. & O.E..</p>
+            </li>
+        </ol>
 
     </div>
 
-
-
 </div>
-
-
-
 {% endblock %}
+
 {% block scripts %}
     document.addEventListener("DOMContentLoaded", function () {
         const d = new Date();

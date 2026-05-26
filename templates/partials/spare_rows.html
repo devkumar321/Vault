@@ -33,7 +33,20 @@
                    max="{{ item.quantity }}"
                    class="form-control"
                    placeholder="Qty"
-                   required>
+                   required
+            >
+        </div>
+
+        <!-- Discount Input-->
+        <div>
+            <input type="number"
+                   name="part_discount"
+                   min="0"
+                   max="{{ item.part_discount }}"
+                   class="form-control"
+                   placeholder="Discount"
+                   required
+            >
         </div>
 
         <!-- Add Button -->

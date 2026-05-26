@@ -7,10 +7,12 @@
       <thead class="cust-head">
           <tr>
               <th>Customer Name</th>
-              <th>Vehicle Model</th>
               <th>Vehicle Number</th>
-              <th>Phone Number</th>
               <th>VIN Number</th>
+              <th>Vehicle Model</th>
+              <th>Phone Number</th>
+              <th>Address</th>
+              <th>GST Number</th>
           </tr>
       </thead>
 
@@ -18,10 +20,12 @@
           {% for customer in customers %}
           <tr>
               <td>{{ customer.customer_name }}</td>
-              <td>{{ customer.vehicle_model }}</td>
               <td>{{ customer.vehicle_number }}</td>
-              <td>{{ customer.mobile_number }}</td>
               <td>{{ customer.chassis_number }}</td>
+              <td>{{ customer.vehicle_model }}</td>
+              <td>{{ customer.mobile_number }}</td>
+              <td>{{ customer.address }}</td>
+              <td>{{ customer.gst_number }}</td>
           </tr>
           {% endfor %}
       </tbody>

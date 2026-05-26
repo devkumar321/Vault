@@ -3,9 +3,10 @@ from flask_login import LoginManager, logout_user, login_required, login_user, U
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import Integer, String, Text, or_, Date
+from sqlalchemy import Integer, String, Text, or_, Date, Float, func
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship, DeclarativeBase
+from num2words import num2words
 
 # Flask Code (Part 1)
 app = Flask(__name__)
@@ -46,9 +47,11 @@ class Customer(db.Model):
     id : Mapped[int] = mapped_column(Integer, primary_key=True)
     customer_name : Mapped[str] = mapped_column(String(100))
     vehicle_number : Mapped[str] = mapped_column(String(30), unique=True)
-    mobile_number : Mapped[str] = mapped_column(String(30))
+    mobile_number : Mapped[str] = mapped_column(String(30), unique=True)
     vehicle_model : Mapped[str] = mapped_column(String(50))
     chassis_number : Mapped[str] = mapped_column(String(50), unique=True)
+    address : Mapped[str] = mapped_column(String(255))
+    gst_number : Mapped[str] = mapped_column(String(50), nullable=True)
 
 # Service Entry Log Details stores in database
 class ServiceLog(db.Model):
@@ -62,9 +65,160 @@ class ServiceLog(db.Model):
     mobile_number : Mapped[str] = mapped_column(String(30))
     vehicle_model : Mapped[str] = mapped_column(String(50))
     chassis_number : Mapped[str] = mapped_column(String(50))
+    address : Mapped[str] = mapped_column(String(255), nullable=True)
+    gst_number : Mapped[str] = mapped_column(String(50), nullable=True)
     vehicle_reading : Mapped[str] = mapped_column(String(50))
     technician : Mapped[str] = mapped_column(String(50))
     vehicle_complaints : Mapped[str] = mapped_column(Text)
+
+    invoice = relationship("InvoiceRecord", back_populates="service", uselist=False)
+
+    # ============================== SPARES ==================================
+    # Spares Total
+    @property
+    def spares_total(self):
+        return sum(
+            item.spare_total_value
+            for item in self.spares_used
+        )
+    # Spares Discount
+    @property
+    def spares_discount_total(self):
+        return sum(
+            item.spare_discount_value
+            for item in self.spares_used
+        )
+    # Spares Tax Value
+    @property
+    def spares_tax_total(self):
+        return sum(
+            item.spare_tax_value
+            for item in self.spares_used
+        )
+
+    # ============================== LABOUR ==================================
+    # Labour Total
+    @property
+    def labour_total(self):
+        return sum(
+            item.labour_total_value
+            for item in self.labour_used
+        )
+    # Labour Discount
+    @property
+    def labour_discount_total(self):
+        return sum(
+            item.labour_discount_value
+            for item in self.labour_used
+        )
+    # Labour Tax Value
+    @property
+    def labour_tax_total(self):
+        return sum(
+            item.labour_tax_value
+            for item in self.labour_used
+        )
+
+    # ============================== WORK ==================================
+    # Work Total
+    @property
+    def work_total(self):
+        return sum(
+            item.work_total_value
+            for item in self.os_works
+        )
+    # Work Discount
+    @property
+    def work_discount_total(self):
+        return sum(
+            item.work_discount_value
+            for item in self.os_works
+        )
+    # Work Tax Value
+    @property
+    def work_tax_total(self):
+        return sum(
+            item.work_tax_value
+            for item in self.os_works
+        )
+
+    # ============================== GRAND TOTALS ==================================
+    # Total Amount
+    @property
+    def total_amount(self):
+        return (
+            self.spares_total
+            + self.labour_total
+            + self.work_total
+        )
+
+    # ================= Total Tax =====================
+    @property
+    def total_tax_amount(self):
+        return round(
+            self.spares_tax_total
+            + self.labour_tax_total
+            + self.work_tax_total,
+            2
+        )
+
+    @property
+    def cgst(self):
+        return round(
+            self.total_tax_amount / 2, 2
+        )
+
+    @property
+    def sgst(self):
+        return round(
+            self.total_tax_amount / 2, 2
+        )
+
+    # ======================= Total Discount Amount ======================
+    @property
+    def total_discount_amount(self):
+        return (
+            self.spares_discount_total
+            + self.labour_discount_total
+            + self.work_discount_total
+        )
+
+    # Grand Amount
+    @property
+    def total_grand_amount(self):
+        return (
+            self.total_amount - self.total_discount_amount
+        )
+
+    # Rounded Grand Total
+    @property
+    def rounded_total(self):
+        return round(
+            self.total_grand_amount
+        )
+
+    # Round Off Value
+    @property
+    def round_off(self):
+        value = self.rounded_total - self.total_grand_amount
+        return round(value, 2)
+
+
+    # Net Amount
+    @property
+    def total_net_amount(self):
+        return self.rounded_total
+
+
+    # Net Amount in words
+    @property
+    def amt_in_words(self):
+        words = num2words(
+            self.total_net_amount,
+            lang='en_IN'
+        )
+        return words.replace(",", "").title() + " Rupees Only"
+
 
 # Complaints stores in database
 class Complaint(db.Model):
@@ -106,13 +260,46 @@ class ServiceSpare(db.Model):
     id : Mapped[int] = mapped_column(Integer, primary_key=True)
     service_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("service_log.id"))
     spare_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("spare.id"))
-
     quantity_used : Mapped[int] = mapped_column(Integer, default=1)
-    spare_discount : Mapped[int] = mapped_column(Integer, default=0)
+    spare_discount : Mapped[float] = mapped_column(Float, default=0)
 
     # Relationships
     service = relationship("ServiceLog", backref="spares_used")
     spare = relationship("Spare")
+
+    # Total Spares Value before discount
+    @property
+    def spare_total_value(self):
+        return(
+            self.quantity_used * self.spare.price
+        )
+
+    @property
+    def spare_discount_value(self):
+        return(
+            ((self.spare_discount / 100) * self.spare_total_value)
+        )
+
+    # Taxable Value after discount
+    @property
+    def spare_taxable_value(self):
+        return(
+            self.spare_total_value - self.spare_discount_value
+        )
+
+    # Tax Value
+    @property
+    def spare_tax_value(self):
+        return(
+            round((self.spare_taxable_value * 0.18), 2)
+        )
+
+    # Net amount
+    @property
+    def spare_net_amt(self):
+        return(
+            self.spare_taxable_value
+        )
 
 
 # Merging service and labour tables
@@ -120,12 +307,43 @@ class ServiceLabour(db.Model):
     id : Mapped[int] = mapped_column(Integer, primary_key=True)
     service_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("service_log.id"))
     labour_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("labour.id"))
-
     quantity : Mapped[int] = mapped_column(Integer, default=1)
+    labour_discount : Mapped[float] = mapped_column(Float, default=0)
 
     # Relationships
     service = relationship("ServiceLog", backref="labour_used")
     labour = relationship("Labour")
+
+    @property
+    def labour_total_value(self):
+        return(
+            self.labour.labour_cost
+        )
+
+    @property
+    def labour_discount_value(self):
+        return(
+            ((self.labour_discount / 100) * self.labour_total_value)
+        )
+
+    # Taxable Value after discount
+    @property
+    def labour_taxable_value(self):
+        return (
+                self.labour_total_value - self.labour_discount_value
+        )
+
+    @property
+    def labour_tax_value(self):
+        return(
+            round((self.labour_taxable_value * 0.18), 2)
+        )
+
+    @property
+    def labour_net_amt(self):
+        return(
+            self.labour_taxable_value
+        )
 
 
 # Merging service and additional work table
@@ -135,14 +353,60 @@ class ServiceAdditionalWork(db.Model):
     additional_work_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("additional_works.id"))
 
     cost : Mapped[int] = mapped_column(Integer)
+    work_discount : Mapped[float] = mapped_column(Float, default=0)
 
     # Relationships
     service = relationship("ServiceLog", backref="os_works")
     additional_work = relationship("AdditionalWorks")
 
+    @property
+    def work_total_value(self):
+        return(
+            self.cost
+        )
 
-with app.app_context():
-    db.create_all()
+    @property
+    def work_discount_value(self):
+        return(
+            ((self.work_discount / 100) * self.work_total_value)
+        )
+
+    @property
+    def work_taxable_value(self):
+        return(
+            self.work_total_value - self.work_discount_value
+        )
+
+    @property
+    def work_tax_value(self):
+        return(
+            round((self.work_taxable_value * 0.18), 2)
+        )
+
+    @property
+    def work_net_amt(self):
+        return(
+            self.work_taxable_value
+        )
+
+
+# Invoice Record
+class InvoiceRecord(db.Model):
+    __tablename__ = "invoice_record"
+
+    id : Mapped[int] = mapped_column(Integer, primary_key=True)
+    service_id = mapped_column(Integer, db.ForeignKey("service_log.id"))
+    invoice_no = mapped_column(String(50), unique=True)
+    vehicle_no = mapped_column(String(50), unique=True)
+    mobile_no = mapped_column(String(50))
+    total_amount = mapped_column(Float)
+    discount = mapped_column(Float)
+    tax = mapped_column(Float)
+    net_amount = mapped_column(Float)
+    invoice_date = mapped_column(Date)
+    pdf_path = mapped_column(String(255))
+
+    service = relationship("ServiceLog", back_populates="invoice")
 
 # Main Route
 @app.route('/')
@@ -150,7 +414,7 @@ def home():
     print(current_user)
     return render_template('index.html')
 
-# Adding Routes
+# ============================ Adding Routes ==================================
 # Add Employees route
 @app.route('/add_employee', methods=['GET', 'POST'])
 def add_employee():
@@ -166,6 +430,8 @@ def add_customer():
         mobile_number = request.form['mobile_number']
         vehicle_model = request.form['vehicle_model']
         chassis_number = request.form['chassis_number']
+        address = request.form['address']
+        gst_number = request.form['gst_number']
 
         customer = db.session.execute(db.select(Customer).where(Customer.vehicle_number == vehicle_number)).scalar()
         if customer:
@@ -177,10 +443,13 @@ def add_customer():
             vehicle_number=vehicle_number,
             mobile_number=mobile_number,
             vehicle_model=vehicle_model,
-            chassis_number=chassis_number
+            chassis_number=chassis_number,
+            address=address,
+            gst_number=gst_number,
         )
         db.session.add(new_customer)
         db.session.commit()
+
         flash("Customer added successfully.", category="success")
         return redirect(url_for('view_customers'))
 
@@ -233,6 +502,8 @@ def add_service():
         vehicle_reading = request.form['vehicle_reading']
         technician = request.form['technician']
         vehicle_complaints = request.form['vehicle_complaints']
+        address = request.form['address']
+        gst_number = request.form['gst_number']
 
         new_service = ServiceLog(
             arrival_date=arrival_date,
@@ -242,6 +513,8 @@ def add_service():
             mobile_number=mobile_number,
             vehicle_model=vehicle_model,
             chassis_number=chassis_number,
+            address=address,
+            gst_number=gst_number,
             vehicle_reading=vehicle_reading,
             technician=technician,
             vehicle_complaints=vehicle_complaints,
@@ -346,11 +619,12 @@ def add_ow():
 @login_required
 def add_vehicle_spares(service_id):
 
-    service = ServiceLog.query.get(service_id) # tracking customer details
-    print(service) # customer debug
+    service = ServiceLog.query.get(service_id)
+    print(service)
     if request.method == 'POST':
         part_code = request.form['part_code']
         quantity = int(request.form['quantity'])
+        discount = float(request.form['part_discount'])
 
         spare = db.session.execute(
             db.select(Spare).where(Spare.part_code == part_code)
@@ -375,10 +649,10 @@ def add_vehicle_spares(service_id):
             new_item = ServiceSpare(
                 service_id=service.id,
                 spare_id=spare.id,
-                quantity_used=quantity
+                quantity_used=quantity,
+                spare_discount=discount,
             )
             db.session.add(new_item)
-
 
         # reduce stock
         spare.quantity -= quantity
@@ -398,6 +672,7 @@ def add_vehicle_labour(service_id):
 
     if request.method == 'POST':
         labour_code = request.form['labour_code']
+        labour_discount = request.form['labour_discount']
 
         labour = db.session.execute(db.select(Labour).where(Labour.labour_code == labour_code)).scalar()
         if not labour:
@@ -416,7 +691,8 @@ def add_vehicle_labour(service_id):
             new_labour = ServiceLabour(
                 service_id=service.id,
                 labour_id=labour.id,
-                quantity=1
+                quantity=1,
+                labour_discount=labour_discount,
             )
             db.session.add(new_labour)
 
@@ -435,6 +711,8 @@ def add_vehicle_os_work(service_id):
     if request.method == 'POST':
         ow_code = request.form['ow_code']
         cost = int(request.form['cost'])
+        work_discount = float(request.form['work_discount'])
+
 
         if not ow_code or not cost:
             flash("OW code not found.", category="danger")
@@ -458,7 +736,9 @@ def add_vehicle_os_work(service_id):
             new_work = ServiceAdditionalWork(
                 service_id=service.id,
                 additional_work_id=additional_work.id,
-                cost=cost
+                cost=cost,
+                work_discount=work_discount,
+
             )
             db.session.add(new_work)
 
@@ -469,7 +749,7 @@ def add_vehicle_os_work(service_id):
     return render_template('services/show_vehicle_details.html', service=service)
 
 
-# Deletion Routes
+# =========================== Deletion Routes ================================
 # vehicle-spare deletion route
 @app.route('/delete_vehicle_spare/<int:item_id>/<int:service_id>', methods=['POST'])
 @login_required
@@ -521,7 +801,7 @@ def delete_vehicle_os_work(item_id, service_id):
     return redirect(url_for('add_vehicle_os_work', service_id=service_id))
 
 
-# Searching Routes
+# =========================== Searching Routes =================================
 # Select the random complaint route
 @app.route('/search_complaints')
 @login_required
@@ -601,8 +881,33 @@ def search_os_work():
         service_id=service_id
     )
 
+# Search customer details to autofill the service page
+@app.route('/search_customer', methods=['GET', 'POST'])
+@login_required
+def search_customer():
+    vehicle_number = request.args.get("vehicle_number", "").strip().upper()
 
-# Displaying Routes
+    customer = db.session.execute(
+        db.select(Customer).where(
+            func.upper(Customer.vehicle_number) == vehicle_number
+        )
+    ).scalar()
+
+    if customer:
+        return jsonify({
+            "found": True,
+            "customer_name": customer.customer_name,
+            "vehicle_number": customer.vehicle_number,
+            "mobile_number": customer.mobile_number,
+            "vehicle_model": customer.vehicle_model,
+            "chassis_number": customer.chassis_number,
+            "address": customer.address,
+            "gst_number": customer.gst_number
+        })
+
+    return jsonify({"found": False})
+
+# =========================== Displaying Routes =================================
 # View Employees route
 @app.route('/employees', methods=['GET', 'POST'])
 def view_employees():
@@ -635,23 +940,30 @@ def view_inventory():
 def view_invoice(service_id):
     service = ServiceLog.query.get_or_404(service_id)
 
-    parts_total = 0
-
-    for item in service.spares_used:
-        item_total = item.quantity_used * item.spare.price
-
-        discount_amount = (
-                item_total * item.spare_discount / 100
+    existing = db.session.execute(
+        db.select(InvoiceRecord).where(
+            InvoiceRecord.service_id == service.id
         )
+    ).scalar()
 
-        final_total = item_total - discount_amount
-
-        parts_total += final_total
+    if not existing:
+        record = InvoiceRecord(
+            service_id=service_id,
+            invoice_no=f"SI260000{service.id}",
+            vehicle_no=service.vehicle_number,
+            mobile_no=service.mobile_number,
+            total_amount=service.total_amount,
+            discount=service.total_discount_amount,
+            tax=service.total_tax_amount,
+            net_amount=service.total_net_amount,
+            invoice_date=datetime.today().date(),
+            pdf_path=""
+        )
+        db.session.add(record)
+        db.session.commit()
 
     return render_template('billing_file/invoice.html',
-                           service=service,
-                           # parts_total=parts_total,
-                           part_discount=discount_amount,
+                           service=service
                            )
 
 # View Labours route
@@ -662,7 +974,14 @@ def view_labours():
     return render_template('labour/view_labours.html', labours=labours)
 
 
-# User Login/Logout Routes
+# ================================ Records Routes =================================
+@app.route('/record_invoice', methods=['GET', 'POST'])
+@login_required
+def record_invoice():
+    pass
+
+
+# =============================== User Login/Logout Routes ==========================
 # Login route
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -707,7 +1026,7 @@ def register():
         new_user = User(
             username = name,
             email = email,
-            password = hashed_and_salted_password
+            password = hashed_and_salted_password,
         )
         db.session.add(new_user)
         db.session.commit()

@@ -5,23 +5,38 @@
     <!-- Hidden code -->
     <input type="hidden" name="ow_code" value="{{ item.ow_code }}">
 
-    <!-- Display -->
+    <!-- Work Code -->
     <div style="width: 120px;">
         <strong>{{ item.ow_code }}</strong>
     </div>
 
+    <!-- Work Description-->
     <div style="width: 200px;">
         {{ item.ow_description }}
     </div>
 
-    <!-- USER INPUT (IMPORTANT) -->
+    <!-- Work Amount (For Customer) -->
     <input type="number"
            name="cost"
-           class="form-control"
-           placeholder="Enter cost"
-           required>
+           class="form-control amt-input"
+           placeholder="Enter customer value"
+           required
+    >
 
-    <button type="submit" class="btn btn-success btn-sm">
+    <!-- Discount Amount -->
+    <div>
+        <input type="number"
+               name="work_discount"
+               class="form-control"
+               min="0"
+               max = "{{ item.work_discount }}"
+               placeholder="Discount"
+               required
+        >
+    </div>
+
+    <!-- Add Button-->
+    <button type="submit" class="btn btn-success btn-sm work-add-btn">
         Add
     </button>
 

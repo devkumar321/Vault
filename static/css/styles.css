@@ -9,28 +9,33 @@ body {
 .sidebar {
     width: 220px;
     height: 100vh;
-    background-color: #5AB2FF;
-    color: white;
+    background-color: #8FAAD4;
+    color: red;
     padding-top: 20px;
 }
 
 .sidebar a {
     display: block;
-    color: black;
     padding: 12px;
     text-decoration: none;
 }
 
 .sidebar a:hover {
-    background-color: #cfecf3;
-    color: black;
+    background-color: #F1EFEC;
+
+}
+
+.main-tabs {
+    color: white;
 }
 
 .content {
     flex: 1;
     padding: 20px;
 }
-
+input {
+    text-transform: uppercase;
+}
 
 .login-input {
     border: none;
@@ -157,6 +162,16 @@ body {
 .workshop-details {
     font-size: 13px;
 }
+/* Customer Vehicle Page styles */
+/* Group styles */
+.cv-overview1 {
+    font-size: 13     px;
+}
+
+.cv-overview2 {
+    font-size: 15px;
+}
+
 
 /* Individual Vehicle Sheet Styles */
 /* Spare Details */
@@ -175,6 +190,12 @@ body {
     padding: 5px;
     margin-bottom: 10px;
 }
+.labour-discount {
+    width: 200px;
+}
+.labour-add-btn {
+    margin-left: 100px;
+}
 
 /* Additional Details */
 .works-box {
@@ -183,7 +204,12 @@ body {
     padding: 5px;
     margin-bottom: 40px;
 }
-
+.amt-input {
+    width: 300px;
+}
+.work-add-btn {
+    margin-left: 35px;
+}
 
 /* Invoice Sheet Styles */
 /* body Styles */
@@ -251,9 +277,18 @@ body {
     text-align: end;
 }
 
+.totals-table {
+    height: 10px;
+
+}
+.totals-table {
+
+}
+
+
 .totals-table th, .totals-table td {
-    padding: 3px 5px;
     vertical-align: center;
+    padding: 5px;
 }
 .tax-mods {
     font-size: 13px;
@@ -265,6 +300,10 @@ body {
 }
 
 /* Footer Styles */
+.cashier-details {
+    margin-top: 10px;
+}
+
 .job-name {
     font-size: 13px;
 }

@@ -4,20 +4,36 @@
           method="POST"
           class="form-control border rounded p-3 mb-2 d-flex align-items-center gap-5">
 
+        <!-- Labour Code -->
         <input type="hidden" name="labour_code" value="{{ item.labour_code }}">
         <div style="width: 120px;">
             <strong>{{ item.labour_code }}</strong>
         </div>
 
+        <!-- Labour Description -->
         <div style="width: 150px;">
             {{ item.labour_description }}
         </div>
 
+        <!-- Labour Cost -->
         <div style="width: 100px;">
             ₹{{ item.labour_cost }}
         </div>
 
-        <button type="submit" class="btn btn-success btn-sm">
+<!-- Discount Amount-->
+        <div style="width: 100px;">
+            <input type="number"
+                   name="labour_discount"
+                   min="0"
+                   value="{{ item.labour_discount }}"
+                   class ="form-control labour-discount"
+                   placeholder="Discount"
+                   required
+            >
+        </div>
+
+        <!-- Add Button -->
+        <button type="submit" class="btn btn-success btn-sm labour-add-btn">
             Add
         </button>
     </form>
