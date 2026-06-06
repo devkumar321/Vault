@@ -1,34 +1,80 @@
 {% extends "base.html" %}
 {% block title %}Customers List | Invento {% endblock %}
 {% block content %}
-  <h3>Customer List</h3>
+<h3>Customer List</h3>
 
-  <table class="table table-hover table-bordered">
-      <thead class="cust-head">
-          <tr>
-              <th>Customer Name</th>
-              <th>Vehicle Number</th>
-              <th>VIN Number</th>
-              <th>Vehicle Model</th>
-              <th>Phone Number</th>
-              <th>Address</th>
-              <th>GST Number</th>
-          </tr>
-      </thead>
+<div class="cust-records-wrapper">
+    <form method="GET" class="row g-2 cust-records-filter">
+        <!--    Search via Vehicle-Number-->
+        <div class="col-md-4">
+            <input
+                type="text"
+                name="search"
+                class="form-control input-text"
+                style="width: 250px"
+                placeholder="Vehicle Number or VIN Number"
+                value="{{ search }}"
 
-      <tbody class="cust-body">
-          {% for customer in customers %}
-          <tr>
-              <td>{{ customer.customer_name }}</td>
-              <td>{{ customer.vehicle_number }}</td>
-              <td>{{ customer.chassis_number }}</td>
-              <td>{{ customer.vehicle_model }}</td>
-              <td>{{ customer.mobile_number }}</td>
-              <td>{{ customer.address }}</td>
-              <td>{{ customer.gst_number }}</td>
-          </tr>
-          {% endfor %}
-      </tbody>
-  </table>
+            >
+        </div>
+
+        <!--    Filter Button-->
+        <div class="col-md-1">
+            <button
+                type="submit"
+                class="btn btn-sm btn-primary">
+                Search
+            </button>
+        </div>
+
+    <!--    Reset Button-->
+        <div class="col-md-2">
+            <a
+                href="{{ url_for('view_customers') }}"
+                class="btn btn-sm btn-secondary">
+                Reset
+            </a>
+        </div>
+
+        <hr>
+
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover table-striped cust-records">
+        <thead >
+            <tr>
+                <th>Customer Name</th>
+                <th>Vehicle Number</th>
+                <th>VIN Number</th>
+                <th>Vehicle Model</th>
+                <th>Phone Number</th>
+                <th>Address</th>
+                <th>GST Number</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody >
+            {% for customer in customers %}
+            <tr>
+                <td>{{ customer.customer_name }}</td>
+                <td>{{ customer.vehicle_number }}</td>
+                <td>{{ customer.chassis_number }}</td>
+                <td>{{ customer.vehicle_model }}</td>
+                <td>{{ customer.mobile_number }}</td>
+                <td>{{ customer.address }}</td>
+                <td>{{ customer.gst_number }}</td>
+                <td>
+                    <a href="{{ url_for('edit_customer', customer_id=customer.id)}}"
+                        class="badge bg-info text-dark btn btn-sm">
+                        Edit
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}
-{% block scripts %}{% endblock %}

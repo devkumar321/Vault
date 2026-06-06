@@ -7,10 +7,11 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>{% block title %}{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='/css/styles.css') }}" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+    {% block styles %}{% endblock %}
 </head>
 <body class="d-flex">
 {% if current_user.is_authenticated %}
@@ -21,7 +22,7 @@
             <span class="fs-5 fw-semibold">Invento</span>
         </a>
         <ul class="list-unstyled ps-0 main-tabs">
-<!--        Home buttons-->
+            <!-- Home buttons -->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#home-collapse" aria-expanded="false">
                     Home
@@ -30,12 +31,12 @@
                     <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
                         <li><a href="{{ url_for('home') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Overview</a></li>
                         <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Updates</a></li>
-                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Reports</a></li>
+                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Invoices</a></li>
                     </ul>
                 </div>
             </li>
 
-<!--            Dashboard Buttons-->
+            <!-- Dashboard Buttons -->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#dashboard-collapse" aria-expanded="false">
                     Dashboard
@@ -50,22 +51,21 @@
                 </div>
             </li>
 
-            <!--            Employee Section-->
+            <!-- Invoice Section-->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#employee-collapse" aria-expanded="false">
-                    Employees
+                    Invoices
                 </button>
                 <div class="collapse" id="employee-collapse">
                     <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
-                        <li><a href="{{ url_for('add_employee') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Employee</a></li>
-                        <li><a href="{{ url_for('view_employees') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Employees</a></li>
-<!--                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Shipped</a></li>-->
-<!--                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Returned</a></li>-->
+
+                        <li><a href="{{ url_for('invoice_records') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Service Invoices</a></li>
+                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Sale Invoices</a></li>
                     </ul>
                 </div>
             </li>
 
-<!--            Order Buttons-->
+            <!-- Order Buttons -->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#spares-collapse" aria-expanded="false">
                     Spares
@@ -80,22 +80,22 @@
                 </div>
             </li>
 
-            <!--            Customer Section-->
+            <!-- People Section -->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#customers-collapse" aria-expanded="false">
-                    Customers
+                    People
                 </button>
                 <div class="collapse" id="customers-collapse">
                     <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
+                        <li><a href="{{ url_for('add_employee') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Employee</a></li>
                         <li><a href="{{ url_for('add_customer') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Customer</a></li>
+                        <li><a href="{{ url_for('view_employees') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Employees</a></li>
                         <li><a href="{{ url_for('view_customers') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Customers</a></li>
-<!--                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Shipped</a></li>-->
-<!--                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Returned</a></li>-->
                     </ul>
                 </div>
             </li>
 
-            <!--            Service Log Section-->
+            <!-- Service Log Section -->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#service-log-collapse" aria-expanded="false">
                     Services
@@ -103,20 +103,20 @@
                 <div class="collapse" id="service-log-collapse">
                     <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
                         <li><a href="{{ url_for('add_service') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Service</a></li>
-                        <li><a href="{{ url_for('add_complaint') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Complaint</a></li>
-
-                        <li><a href="{{ url_for('view_services') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Services</a></li>
+                        <li><a href="{{ url_for('view_services') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Open Services</a></li>
+                        <li><a href="{{ url_for('service_history') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Service History</a></li>
                     </ul>
                 </div>
             </li>
 
-              <!--            Employee Section-->
+              <!-- Labours & Outside Works Section -->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#charges-collapse" aria-expanded="false">
                     Labour Charges
                 </button>
                 <div class="collapse" id="charges-collapse">
                     <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
+                        <li><a href="{{ url_for('add_complaint') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Complaint</a></li>
                         <li><a href="{{ url_for('add_labour') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Labour</a></li>
                         <li><a href="{{ url_for('add_ow') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Outside work</a></li>
                         <li><a href="{{ url_for('view_labours') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">View Labours</a></li>
@@ -149,7 +149,7 @@
 {% endif %}
 </div>
 <!--   Block content Elements-->
-<div class="flex-grow-1 p-4">
+<div class="flex-grow-1 p-4 content-wrapper">
     {% block content %}{% endblock %}
 </div>
 
@@ -168,18 +168,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-<!--<script src="{{ url_for('static', filename='js/invoice.js') }}"></script>-->
-<script>
 {% block scripts %}
-  document.addEventListener("DOMContentLoaded", function () {
-        setTimeout(() => {
-            document.querySelectorAll('.alert').forEach(el => {
-                el.style.transition = "opacity 0.5s";
-                el.style.opacity = "0";
-                setTimeout(() => el.remove(), 500);
-            });
-        }, 3000);
-  });
+<script src="../static/js/base.js" type="text/javascript"></script>
 {% endblock %}
 </script>
 </body>

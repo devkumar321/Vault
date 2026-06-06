@@ -62,23 +62,6 @@
         <input class="form-control mb-2" type="text" name="technician">
 
 
-        <!--Complaint Selection Code-->
-        <h6>Search for complaints</h6>
-        <input type="text"
-               id="searchBox"
-               data-url="{{ url_for('search_complaints') }}"
-               class="form-control mb-2"
-               placeholder="Search Complaints...">
-        <div id="searchResults"></div>
-
-        <!--Complaint Viewing Code-->
-        <label class="form-label">Selected Complaints</label>
-        <textarea id="complaints" name="vehicle_complaints"
-                  class="form-control mb-3"
-                  rows="7"
-                  placeholder="Selected complaints will appear here"></textarea>
-
-
         <!--Service adding button-->
         <button type="submit" class="btn btn-large btn-primary btn-block w-25 sign-in-btn">
             Add
@@ -88,57 +71,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const searchBox = document.getElementById("searchBox");
-    const resultsDiv = document.getElementById("searchResults");
-    const textarea = document.getElementById("complaints");
-
-    if (!searchBox) return;
-
-    // Get URL from HTML (IMPORTANT)
-    const searchUrl = searchBox.dataset.url;
-
-    searchBox.addEventListener("input", function () {
-
-        const query = this.value;
-
-        if (query.length < 2) {
-            resultsDiv.innerHTML = "";
-            return;
-        }
-
-        fetch(`${searchUrl}?q=${query}`)
-            .then(res => res.json())
-            .then(data => {
-
-                resultsDiv.innerHTML = "";
-
-                data.forEach(item => {
-
-                    let el = document.createElement("span");
-                    el.className = "badge bg-secondary m-1";
-                    el.textContent = item.name;
-                    el.style.cursor = "pointer";
-
-                    el.onclick = function () {
-                        let line = "- " + item.name;
-
-                        if (!textarea.value.includes(line)) {
-                            textarea.value += (textarea.value ? "\n" : "") + line;
-                        }
-                    };
-
-                    resultsDiv.appendChild(el);
-                });
-
-            });
-
-    });
-
-});
-</script>
 <!-- Vehicle Search Code -->
-<script src="{{ url_for('static',filename='js/customer_search.js') }}"></script>
+<script src="{{ url_for('static',filename='js/customer_search.js', _external=True) }}"></script>
 {% endblock %}

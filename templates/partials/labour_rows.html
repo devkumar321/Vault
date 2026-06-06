@@ -2,7 +2,7 @@
 
     <form action="{{ url_for('add_vehicle_labour', service_id=service_id) }}"
           method="POST"
-          class="form-control border rounded p-3 mb-2 d-flex align-items-center gap-5">
+          class="d-flex align-items-center gap-5 partial-form-style">
 
         <!-- Labour Code -->
         <input type="hidden" name="labour_code" value="{{ item.labour_code }}">
@@ -26,8 +26,8 @@
                    name="labour_discount"
                    min="0"
                    value="{{ item.labour_discount }}"
-                   class ="form-control labour-discount"
-                   placeholder="Discount"
+                   class ="form-control labour-discount input-text"
+                   placeholder="Discount (%)"
                    required
             >
         </div>

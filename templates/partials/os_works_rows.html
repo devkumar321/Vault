@@ -1,6 +1,6 @@
 {% for item in results %}
 <form method="POST" action="{{ url_for('add_vehicle_os_work', service_id=service_id) }}"
-      class="d-flex gap-2 mb-2 osw-form">
+      class="d-flex gap-2 mb-2 partial-form-style">
 
     <!-- Hidden code -->
     <input type="hidden" name="ow_code" value="{{ item.ow_code }}">
@@ -18,7 +18,7 @@
     <!-- Work Amount (For Customer) -->
     <input type="number"
            name="cost"
-           class="form-control amt-input"
+           class="form-control amt-input input-text"
            placeholder="Enter customer value"
            required
     >
@@ -27,10 +27,10 @@
     <div>
         <input type="number"
                name="work_discount"
-               class="form-control"
+               class="form-control input-text"
                min="0"
                max = "{{ item.work_discount }}"
-               placeholder="Discount"
+               placeholder="Discount (%)"
                required
         >
     </div>

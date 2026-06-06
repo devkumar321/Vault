@@ -2,7 +2,7 @@
 
 <form method="POST"
       action="{{ url_for('add_vehicle_spares', service_id=service_id) }}"
-      class="form-control border rounded p-3 mb-2 d-flex align-items-center gap-5">
+      class="d-flex mb-2 gap-5 partial-form-style">
 
         <!-- Part Code -->
         <div style="width: 120px;">
@@ -31,7 +31,7 @@
                    name="quantity"
                    min="1"
                    max="{{ item.quantity }}"
-                   class="form-control"
+                   class="form-control input-text"
                    placeholder="Qty"
                    required
             >
@@ -43,8 +43,8 @@
                    name="part_discount"
                    min="0"
                    max="{{ item.part_discount }}"
-                   class="form-control"
-                   placeholder="Discount"
+                   class="form-control input-text"
+                   placeholder="Discount (%)"
                    required
             >
         </div>

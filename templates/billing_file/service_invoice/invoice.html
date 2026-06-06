@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+{% block title %}Invoice{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cs_invoice.css') }}">
+{% endblock %}
+{% block content %}
+<h3>Invoice Preview</h3>
+<div id="invoice-area">
+<div class="invoice-wrapper">
+    <!--header-->
+    <div class="company-header d-flex">
+        <!--Workshop Details-->
+        <div>
+            <p class="workshop-details mb-0">
+                <strong>Workshop Name:</strong> M Chowdary Motors <br>
+                <strong>Workshop Location:</strong> BV Nagar, Nellore
+            </p>
+        </div>
+
+        <!--Logo and print date-->
+        <div>
+            <h5 class="mb-0 invoice-name">Service Invoice</h5>
+        </div>
+
+        <!--Vespa Logo and print Date-->
+        <div class="vespa-logo">
+            <img src="{{ url_for('static', filename='images/vespa-logo.png', _external=True) }}" alt="vespa-logo" class="vespa-logo">
+            <span class="printing-date">Print Date: {{ today }}</span>
+        </div>
+
+    </div>
+    <!--Address Line-->
+    <div class="workshop-address">
+        <p><strong>Workshop Address:</strong> Ground Floor, 26-3-433/1, Bakthavasala Nagar, Main road, BV NAGAR, NELLORE,<br>
+            Sri Potti Sriramulu Nellore, Andhra Pradesh, 524004 NELLORE (1) <br>
+            <strong>GST No:</strong> 37AHHPD6069L2ZX
+        </p>
+    </div>
+
+    <!--Customer Details-->
+    <div class="customer-details">
+        <div class="customer-details-part1">
+            <table class="table table-borderless table-sm align-middle inv-customer-details-part1">
+                <tbody>
+                    <tr>
+                        <th>Customer Name :</th>
+                        <td>{{ service.customer_name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Phone Number :</th>
+                        <td>{{ service.mobile_number }}</td>
+                    </tr>
+                    <tr>
+                        <th>Address :</th>
+                        <td>{{ service.address}}</td>
+                    </tr>
+                    <tr>
+                        <th>GST Number :</th>
+                        <td>{{ service.gst_number }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="customer-details-part1">
+            <table class="table table-borderless table-sm align-middle inv-customer-details-part2">
+                <tbody class="customer-details-part2">
+                    <tr>
+                        <th >Invoice Number :</th>
+                        <td>{{ invoice_no }}</td>
+                    </tr>
+                    <tr>
+                        <th>Invoice Date :</th>
+                        <td>{{ today }}</td>
+                    </tr>
+                    <tr>
+                        <th>Vehicle Number</th>
+                        <td>{{ service.vehicle_number }}</td>
+                    </tr>
+                    <tr>
+                        <th>Vehicle Model :</th>
+                        <td>{{ service.vehicle_model }}</td>
+                    </tr>
+                    <tr>
+                        <th>Chassis Number :</th>
+                        <td>{{ service.chassis_number }}</td>
+                    </tr>
+                    <tr>
+                        <th>Job Card Number :</th>
+                        <td>{{ service.jobcard_no }}</td>
+                    </tr>
+                    <tr>
+                        <th>Arrival Date :</th>
+                        <td>{{ service.arrival_date.strftime("%d/%m/%Y") }}</td>
+                    </tr>
+                    <tr>
+                        <th>Technician :</th>
+                        <td>{{ service.technician }}</td>
+                    </tr>
+                    <tr>
+                        <th>Service Type :</th>
+                        <td>{{ service.service_type }}</td>
+                    </tr>
+                    <tr>
+                        <th>Vehicle Kms :</th>
+                        <td>{{ service.vehicle_reading }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!--Parts Details-->
+    {% if service.spares_used %}
+    <div class="part-details">
+        <h6 class="table-headings">Part Details</h6>
+        <table class="table table-bordered table-box table-fixed">
+            <thead>
+            <tr>
+                <th style="width:5%;">S.No</th>
+                <th>Part Code</th>
+                <th style="width: 20%;">Part/Service Description</th>
+                <th>HSN Code</th>
+                <th style="width:6%;">Qty</th>
+                <th>Unit Rate</th>
+                <th>Total price</th>
+                <th style="width: 7%;">Discount (%)</th>
+                <th>Taxable value</th>
+                <th>Tax %</th>
+                <th>Tax value</th>
+                <th>Net value</th>
+            </tr>
+            </thead>
+            <tbody>
+                {% for item in service.spares_used%}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item.spare.part_code }}</td>
+                        <td>{{ item.spare.part_description }}</td>
+                        <td>{{ item.spare.hsn_code }}</td>
+                        <td>{{ item.quantity_used }}</td>
+                        <td>{{ item.spare.price }}</td>
+                        <td>{{ item.spare_total_value }}</td>
+                        <td>{{ item.spare_discount }}</td>
+                        <td>{{ item.spare_taxable_value }}</td>
+                        <td>18%</td>
+                        <td>{{ item.spare_tax_value }}</td>
+                        <td>{{ item.spare_net_amt }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!--Labour Details-->
+    {% if service.labour_used %}
+    <div class="labour-details">
+        <h6 class="table-headings">Labour Details</h6>
+        <table class="table table-bordered table-box table-fixed">
+            <tbody>
+                {% for item in service.labour_used%}
+                    <tr>
+                        <td style="width:5%;">{{ loop.index }}</td>
+                        <td>{{ item.labour.labour_code }}</td>
+                        <td style="width: 20%;">{{ item.labour.labour_description }}</td>
+                        <td>None</td>
+                        <td style="width:6%;"></td>
+                        <td>{{ item.labour.labour_cost }}</td>
+                        <td>{{ item.labour_total_value }}</td>
+                        <td style="width: 7%;">{{ item.labour_discount }}</td>
+                        <td>{{ item.labour_taxable_value }}</td>
+                        <td>18%</td>
+                        <td>{{ item.labour_tax_value }}</td>
+                        <td>{{ item.labour_net_amt }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!--Additional Details-->
+    {% if service.os_works %}
+    <div class="additional-details">
+    <h6 class="table-headings">Additional Details</h6>
+        <table class="table table-bordered table-box table-fixed">
+            <tbody>
+                {% for item in service.os_works%}
+                    <tr>
+                        <td style="width:5%;">{{ loop.index }}</td>
+                        <td>{{ item.additional_work.ow_code }}</td>
+                        <td style="width: 20%;">{{ item.additional_work.ow_description }}</td>
+                        <td>None</td>
+                        <td style="width:6%;"></td>
+                        <td>{{ item.cost }}</td>
+                        <td>{{ item.cost }}</td>
+                        <td style="width: 7%;">{{ item.work_discount }}</td>
+                        <td>{{ item.work_taxable_value }}</td>
+                        <td>18%</td>
+                        <td>{{ item.work_tax_value }}</td>
+                        <td>{{ item.work_net_amt }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!--Totals and Tax details-->
+    <div class="total-details">
+        <h6 class="table-headings">Tax Description</h6>
+        <div class="tax-box">
+        <table class="table table-bordered totals-table table-box">
+            <tbody class="tax-mods">
+                <tr>
+                    <td>CGST 9%</td>
+                    <td>{{ service.cgst }}</td>
+                </tr>
+                <tr>
+                    <td>SGST 9%</td>
+                    <td>{{ service.sgst }}</td>
+                </tr>
+                <tr>
+                    <th>Tax Total :</th>
+                    <td>{{ service.total_tax_amount }}</td>
+                </tr>
+                <tr>
+                    <th>Parts Total :</th>
+                    <td>{{ service.spares_total }}</td>
+                </tr>
+                <tr>
+                    <th>Labours Total :</th>
+                    <td>{{ service.labour_total }}</td>
+                </tr>
+                <tr>
+                    <th>Additional Works Total :</th>
+                    <td>{{ service.work_total }}</td>
+                </tr>
+                <tr>
+                    <th>(Parts+Labours+Additional Works) Total Amount :</th>
+                    <td><strong>{{ service.total_amount }}</strong></td>
+                </tr>
+                <tr>
+                    <th>Discount :</th>
+                    <td>{{ service.total_discount_amount }}</td>
+                </tr>
+                <tr>
+                    <th>Round off :</th>
+                    <td>{{ service.round_off }}</td>
+                </tr>
+                <tr>
+                    <th>Net Amount :</th>
+                    <td style="font-size: 14px;"><strong>{{ service.total_net_amount }}</strong></td>
+                </tr>
+                <tr>
+                    <td colspan="2" class="words-amount" >Amount in words | <strong>{{ service.amt_in_words }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+
+<!--    Company Footer -->
+    <div>
+        <div class="cashier-details">
+            <img src="" alt="Cashier-sign">
+            <p class="job-name">( Cashier Signature )</p>
+        </div>
+        <h6 class="company-rights">Rules for the Customers</h6>
+        <ol class="rules-list">
+            <li>
+                <p class="rule">All disputes are subjected to District jurisdiction. </p>
+            </li>
+            <li>
+                <p class="rule"> Our responsiblilty ceases after materials are delivered & we are not responsible for any loss or any damage.</p>
+            </li>
+            <li>
+                <p class="rule">Goods once sold cannot be taken back.</p>
+            </li>
+            <li>
+                <p class="rule">Interest @ 18% will be charged on amount remaining unpaid after 45 days of invoice date.</p>
+            </li>
+            <li>
+                <p class="rule">All replacements will be subject to our inspection approval. E. & O.E..</p>
+            </li>
+        </ol>
+    </div>
+</div>
+</div>
+
+<!--Print button-->
+<button onclick="window.print()" class="btn btn-outline-danger rounded mt-4">Print</button>
+
+<!--Back button-->
+<a href="{{ url_for('add_vehicle_spares', service_id=service.id) }}"
+   class="btn btn-outline-warning rounded mt-4">
+    Back
+</a>
+
+
+{% if invoice is defined and invoice %}
+
+    <a href="{{ url_for('view_saved_invoice', invoice_id=invoice.id) }}"
+       class="btn btn-success mt-4">
+        View PDF
+    </a>
+
+    {% if invoice.status == "OPEN" %}
+        <a href="{{ url_for('close_invoice', invoice_id=invoice.id) }}"
+           class="btn btn-danger mt-4">
+            Close
+        </a>
+
+        <a href="{{ url_for('cancel_invoice', invoice_id=invoice.id) }}"
+           class="btn btn-warning mt-4">
+            Cancel
+        </a>
+    {% endif %}
+
+{% else %}
+
+    <a href="{{ url_for('save_invoice', service_id=service.id) }}"
+       class="btn btn-success mt-4">
+        Save
+    </a>
+
+{% endif %}
+
+{% endblock %}

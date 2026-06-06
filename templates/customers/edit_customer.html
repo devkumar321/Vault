@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Edit Customer | Invento {% endblock %}
+{% block content %}
+    <h3>Edit Customer</h3>
+
+<form method="POST">
+    <input type="text"
+           name="customer_name"
+           class="form-control mb-2"
+           value="{{ customer.customer_name }}"
+           required
+    >
+    <input type="text"
+           name="vehicle_number"
+           class="form-control mb-2"
+           value="{{ customer.vehicle_number}}"
+           required
+    >
+    <input type="text"
+           name="mobile_number"
+           class="form-control mb-2"
+           value="{{ customer.mobile_number}}"
+           required
+    >
+    <input type="text"
+           name="chassis_number"
+           class="form-control mb-2"
+           value="{{ customer.chassis_number}}"
+           required
+    >
+    <input type="text"
+           name="vehicle_model"
+           class="form-control mb-2"
+           value="{{ customer.vehicle_model}}"
+           required
+    >
+    <textarea name="address" class="form-control mb-2">{{ customer.address}}</textarea>
+
+    <input type="text"
+           name="gst_number"
+           class="form-control mb-2"
+           value="{{ customer.gst_number }}"
+           required
+    >
+
+    <button type="submit" class="btn btn-success">
+        Update Customer
+    </button>
+
+</form>
+{% endblock %}

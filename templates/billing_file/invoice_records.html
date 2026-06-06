@@ -1,0 +1,113 @@
+<!-- invoice_records.html -->
+
+{% extends "base.html" %}
+{% block title %}Invoice Records{% endblock %}
+{% block content %}
+<h3>Invoice Records</h3>
+
+<div class="inv-hist-filter-wrapper">
+    <form method="GET" class="row g-2 inv-hist-filt">
+        <div class="col-md-3">
+            <input type="text"
+                class="form-control input-text"
+                placeholder="Invoice Number"
+                name="invoice_number"
+                value="{{ invoice_no }}"
+            >
+        </div>
+
+        <div class="col-md-3">
+            <input type="date"
+                class="form-control input-text"
+                placeholder="From date"
+                name="from_date"
+                value="{{ from_date }}"
+            >
+        </div>
+
+        <div class="col-md-3">
+            <input type="date"
+                class="form-control input-text"
+                placeholder="To date"
+                name="to_date"
+                value="{{ to_date }}"
+            >
+        </div>
+
+        <!--    Filter Button-->
+            <div class="col-md-1">
+                <button
+                    type="submit"
+                    class="btn btn-sm btn-primary">
+                    Filter
+                </button>
+            </div>
+
+        <!--    Reset Button-->
+            <div class="col-md-2">
+                <a
+                    href="{{ url_for('service_history') }}"
+                    class="btn btn-sm btn-secondary">
+                    Reset
+                </a>
+            </div>
+    </form>
+</div>
+
+<hr>
+
+<table class="table table-striped inv-records">
+    <thead>
+        <tr>
+            <th>Invoice Date</th>
+            <th>Invoice Number</th>
+            <th>Job-card Number</th>
+            <th>Vehicle Number</th>
+            <th>Net Amount</th>
+            <th>PDF</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for invoice in invoices %}
+        <tr>
+            <td>{{ invoice.invoice_date.strftime('%d-%m-%Y') }}</td>
+            <td>
+                {% if invoice.status == "CLOSED" %}
+                    <a href="{{ url_for('add_vehicle_spares', service_id=invoice.service_id) }}"
+                       class="text-decoration-none" style="color: black;">{{ invoice.invoice_no }}</a>
+                {% elif invoice.status == "CANCELLED" %}
+                    <a href="{{ url_for('add_vehicle_spares', service_id=invoice.service_id) }}"
+                       class="text-decoration-none" style="color: black;">{{ invoice.invoice_no }}</a>
+                {% else %}
+                    <a href="{{ url_for('add_vehicle_spares', service_id=invoice.service_id) }}"
+                       class="text-underlined">{{ invoice.invoice_no }}</a>
+                {% endif %}
+            </td>
+            <td>{{ invoice.jobcard_no }}</td>
+            <td>{{ invoice.vehicle_no }}</td>
+            <td>₹ {{ invoice.net_amount }}</td>
+            <td>
+                <a href="{{ url_for('view_saved_invoice', invoice_id=invoice.id) }}"
+                    target="_blank">
+                    View Invoice
+                </a>
+            </td>
+            <td>
+                {% if invoice.status == "OPEN" %}
+                    <span class="badge bg-success">OPEN</span>
+
+                {% elif invoice.status == "CLOSED" %}
+                    <span class="badge bg-danger">CLOSED</span>
+
+                {% elif invoice.status == "CANCELLED" %}
+                    <span class="badge bg-warning text-dark">CANCELLED</span>
+
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

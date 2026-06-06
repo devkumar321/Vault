@@ -3,9 +3,16 @@ body {
     margin: 0;
     display: flex;
     background: #FBF9F1;
-
 }
 
+.content-wrapper {
+    max-width: 1200px;
+    padding: 20px;
+}
+
+/* ======================
+        SIDEBAR STYLES
+   ====================== */
 .sidebar {
     width: 220px;
     height: 100vh;
@@ -28,7 +35,9 @@ body {
 .main-tabs {
     color: white;
 }
-
+/* =========================
+        LOGIN PAGE STYLES
+   ========================= */
 .content {
     flex: 1;
     padding: 20px;
@@ -95,6 +104,10 @@ input {
     transform: scale(0.95);
 }
 
+
+/* ==================================
+        VIEW CUSTOMER PAGE STYLES
+   ================================== */
 .cust-head {
     font-size: 14px;
 }
@@ -110,7 +123,7 @@ input {
 .table-fixed th,
 .table-fixed td {
     text-align: start;
-    vertical-align: middle;
+    vertical-align: top;
     word-wrap: break-word;
 }
 
@@ -118,9 +131,14 @@ input {
     text-align: center;
 }
 
-/* Logo styles */
+/* ============================== IMAGE BUTTON STYLES ============================ */
 .clipboard-img {
     width: 25px;
+}
+
+.view-btn {
+    text-decoration: underline;
+
 }
 
 .mini_spare_box {
@@ -132,40 +150,35 @@ input {
         z-index: 1000;
 }
 
-.serv-vehicle-table, .services-table, .inv-parts-table {
+.serv-vehicle-table, .services-table {
     font-size: 12px;
 }
 
-.container {
-    display: grid;
-    grid-template-columns: 1.5fr 1.5fr;
-    gap: 3px;
-    padding: 0px;
-    border-collapse: collapse;
-}
-
 .customer-details-part1, .part-details, .labour-details, .additional-details {
-    border: 1px solid black;
+    border: 0.5px solid black;
     margin-bottom: 0px;
 }
 
 .inv-customer-details-part1, .inv-customer-details-part2 {
     display: flex;
-    font-size: 12px;
+    font-size: 9px;
     width: 100%;
-    table-layout: fixed;
     flex-direction: column;
     margin-bottom: 0px;
 
 }
 
-.workshop-details {
-    font-size: 13px;
+.inv-customer-details-part1 th {
+    width: 30%;
+    text-align: left;
+    vertical-align: top;
 }
+
+
 /* Customer Vehicle Page styles */
 /* Group styles */
 .cv-overview1 {
-    font-size: 13     px;
+    font-size: 13px;
 }
 
 .cv-overview2 {
@@ -174,6 +187,16 @@ input {
 
 
 /* Individual Vehicle Sheet Styles */
+.input-text {
+    font-size: 12px;
+}
+
+.partial-form-style {
+    font-size: 14px;
+    align-items: center;
+}
+
+
 /* Spare Details */
 .spare-box {
     border: 1px solid grey;
@@ -211,23 +234,56 @@ input {
     margin-left: 35px;
 }
 
-/* Invoice Sheet Styles */
-/* body Styles */
+
+/* Invoice styles */
+@media print {
+        body {
+            background: white;
+        }
+
+        body * {
+            visibility: hidden;
+        }
+
+        #invoice-area,
+        #invoice-area * {
+            visibility: visible;
+            font-size: .6rem;
+        }
+
+        #invoice-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+    }
 .invoice-wrapper {
-    background-color: white;
+    background: white;
     padding: 40px 20px;
+    height: 100%;
 }
 
 .company-header {
     display: flex;
-   flex-direction: row;
-   gap: 220px;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 130px;
+    font-size: 12px;
+}
+
+.workshop-details {
+    font-size: 10px;
 }
 
 /* Service Header */
 .invoice-name {
     color: #40A2E3;
-    font-size: 15px;
+    font-size: 13px;
     text-align: center;
 }
 
@@ -244,54 +300,67 @@ input {
     font-size: 11px;
     width: 120px;
     margin-bottom: 0px;
+    margin-left: -10px;
 }
 
 .print-date {
     margin-bottom: 0px;
 }
 
+.workshop-address {
+    font-size: 10px;
+    margin: 16px 0px;
+}
+
+.customer-details {
+    display: grid;
+    grid-template-columns: 2.5fr 2.5fr;
+    gap: 3px;
+    padding: 0px;
+    border: 0.5px solid black;
+    border-collapse: collapse;
+}
 
 .part-details, .labour-details, .additional-details, .total-details {
     margin-top: 2px;
 }
 
+.part-details {
+    border: 1px solid black;
+
+}
+
 .table-headings {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: bold;
     margin: 2px;
 }
 
-.workshop-address {
-    text-align: start;
-    font-size: 12px;
-    margin: 16px 0px;
+.table-box, .table-box td {
+    border: 0.5px solid black;
+    margin-bottom: 0px;
+    padding: 4px;
+    height: 100%;
 }
 
-/* Total Details */
 .total-details {
     border: 1px solid grey;
 }
 
-/* Tax Details */
 .tax-box {
     text-align: end;
 }
 
 .totals-table {
-    height: 10px;
-
+    height: 9px;
 }
-.totals-table {
-
-}
-
 
 .totals-table th, .totals-table td {
     vertical-align: center;
-    padding: 5px;
+    padding: 3px;
 }
 .tax-mods {
-    font-size: 13px;
+    font-size: 11px;
 }
 
 .words-amount {
@@ -321,3 +390,77 @@ input {
 .rule {
     margin-bottom: 0px;
 }
+
+/* +++++++++++++++ BETTER PDF PRINTING ++++++++++++++++ */
+@page {
+    size: A4;
+    margin: 5mm;
+}
+
+body{
+    font-family: "Inter", san-serif;
+}
+
+.table-box{
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.table-box td,
+.table-box th{
+    border:1px solid black;
+    padding:4px;
+}
+
+.part-details,
+.labour-details,
+.additional-details{
+    page-break-inside: avoid;
+}
+/* ========================== People Record styles ========================= */
+.cust-records {
+    font-size: 10px;
+}
+
+.cust-records th, .cust-records td {
+    font-size: 12px;
+    text-align: start;
+    vertical-align: top;
+}
+
+
+
+
+/* ========================== Invoice Record styles ========================= */
+.inv-hist-filter {
+    margin-both: 25px;
+}
+
+.inv-records {
+    font-size: 12px;
+    text-align: center;
+}
+
+.inv-records th, .inv-records td {
+    padding: 3px;
+}
+
+/* ========================== Service History Record styles ========================= */
+.serv-hist-filter-wrapper {
+    margin-bottom: 15px;
+}
+
+.serv-hist-filter {
+    margin-bottom: 25px;
+}
+
+.serv-history-records {
+    font-size: 12px;
+    text-align: center;
+
+}
+
+.serv-history-records th, .serv-history-records td {
+    padding: 4px;
+}
+

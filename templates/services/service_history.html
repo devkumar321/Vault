@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Service History{% endblock %}
+
+{% block content %}
+
+<h3>Service History</h3>
+
+<div class="serv-hist-filter-wrapper">
+    <form method="GET" class="row g-2 serv-hist-filter">
+
+    <!--    Search via Vehicle-Number-->
+        <div class="col-md-3">
+            <input
+                type="text"
+                name="vehicle_number"
+                class="form-control input-text"
+                placeholder="Vehicle Number"
+                value="{{ vehicle_number }}"
+            >
+        </div>
+
+    <!--    Search via from date-->
+        <div class="col-md-3">
+            <input
+                type="date"
+                name="from_date"
+                class="form-control input-text"
+                value="{{ from_date }}"
+            >
+        </div>
+
+    <!--    Search via to date-->
+        <div class="col-md-3">
+            <input
+                type="date"
+                name="to_date"
+                class="form-control input-text"
+                value="{{ to_date }}"
+            >
+        </div>
+
+    <!--    Filter Button-->
+        <div class="col-md-1">
+            <button
+                type="submit"
+                class="btn btn-sm btn-primary">
+                Filter
+            </button>
+        </div>
+
+    <!--    Reset Button-->
+        <div class="col-md-2">
+            <a
+                href="{{ url_for('service_history') }}"
+                class="btn btn-sm btn-secondary">
+                Reset
+            </a>
+        </div>
+
+    </form>
+</div>
+
+<hr>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover serv-history-records">
+        <thead class="">
+        <tr>
+            <th>Job Card Number</th>
+            <th>Arrival Date</th>
+            <th>Invoice Date</th>
+            <th>Vehicle Number</th>
+            <th>Service Type</th>
+            <th>Status</th>
+            <th>Invoice PDF</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        {% for service in services %}
+        <tr>
+            <td>{{ service.jobcard_no }}</td>
+            <td>{{ service.arrival_date.strftime('%d-%m-%Y') }}</td>
+            <td>{{ service.invoice.invoice_date.strftime('%d-%m-%Y') }}</td>
+            <td>{{ service.vehicle_number }}</td>
+            <td>{{ service.service_type }}</td>
+            <td>
+                {% if service.invoice %}
+                    {% if service.invoice.status == "CLOSED" %}
+                        <span class="badge bg-danger">CLOSED</span>
+                    {% elif service.invoice.status == "CANCELLED" %}
+                        <span class="badge bg-warning text-dark">CANCELLED</span>
+                    {% endif %}
+                {% endif %}
+            </td>
+            <td>
+                {% if service.invoice %}
+                <a href="{{ url_for('view_saved_invoice',
+                    invoice_id=service.invoice.id) }}"
+                   class="view-btn"
+                   target="_blank">
+                    View Invoice
+                </a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+
+    </table>
+</div>
+
+{% endblock %}

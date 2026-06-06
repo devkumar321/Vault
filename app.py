@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, Response, send_file
 from flask_login import LoginManager, logout_user, login_required, login_user, UserMixin, current_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
@@ -7,6 +7,9 @@ from sqlalchemy import Integer, String, Text, or_, Date, Float, func
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship, DeclarativeBase
 from num2words import num2words
+import os
+from playwright.sync_api import sync_playwright
+import pandas as pd
 
 # Flask Code (Part 1)
 app = Flask(__name__)
@@ -38,7 +41,7 @@ class User(UserMixin, db.Model):
     id : Mapped[int] = mapped_column(Integer, primary_key=True)
     username : Mapped[str] = mapped_column(String(100))
     email : Mapped[str] = mapped_column(String(100), unique=True)
-    password : Mapped[str] = mapped_column(String(100))
+    password : Mapped[str] = mapped_column(String(255))
 
 # Customer Details stores in database
 class Customer(db.Model):
@@ -61,7 +64,7 @@ class ServiceLog(db.Model):
     arrival_date : Mapped[datetime] = mapped_column(Date)
     service_type : Mapped[str] = mapped_column(String(50))
     customer_name : Mapped[str] = mapped_column(String(100))
-    vehicle_number : Mapped[str] = mapped_column(String(30), unique=True)
+    vehicle_number : Mapped[str] = mapped_column(String(30))
     mobile_number : Mapped[str] = mapped_column(String(30))
     vehicle_model : Mapped[str] = mapped_column(String(50))
     chassis_number : Mapped[str] = mapped_column(String(50))
@@ -70,6 +73,7 @@ class ServiceLog(db.Model):
     vehicle_reading : Mapped[str] = mapped_column(String(50))
     technician : Mapped[str] = mapped_column(String(50))
     vehicle_complaints : Mapped[str] = mapped_column(Text)
+    jobcard_no: Mapped[str] = mapped_column(String(50), unique=True, nullable=True)
 
     invoice = relationship("InvoiceRecord", back_populates="service", uselist=False)
 
@@ -219,7 +223,6 @@ class ServiceLog(db.Model):
         )
         return words.replace(",", "").title() + " Rupees Only"
 
-
 # Complaints stores in database
 class Complaint(db.Model):
     __tablename__ = "complaint"
@@ -234,8 +237,9 @@ class Spare(db.Model):
     id : Mapped[int] = mapped_column(Integer, primary_key=True)
     part_code: Mapped[str] = mapped_column(String(100), unique=True)
     part_description: Mapped[str] = mapped_column(String(100))
+    hsn_code: Mapped[str] = mapped_column(String(20), nullable=True)
     quantity: Mapped[int] = mapped_column(Integer)
-    price: Mapped[int] = mapped_column(Integer)
+    price: Mapped[float] = mapped_column(Float)
 
 # Labour table
 class Labour(db.Model):
@@ -244,7 +248,7 @@ class Labour(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     labour_code: Mapped[str] = mapped_column(String(100), unique=True)
     labour_description: Mapped[str] = mapped_column(String(100))
-    labour_cost: Mapped[int] = mapped_column(Integer)
+    labour_cost: Mapped[float] = mapped_column(Float)
 
 # Additional work table
 class AdditionalWorks(db.Model):
@@ -317,7 +321,7 @@ class ServiceLabour(db.Model):
     @property
     def labour_total_value(self):
         return(
-            self.labour.labour_cost
+            self.quantity * self.labour.labour_cost
         )
 
     @property
@@ -352,7 +356,7 @@ class ServiceAdditionalWork(db.Model):
     service_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("service_log.id"))
     additional_work_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("additional_works.id"))
 
-    cost : Mapped[int] = mapped_column(Integer)
+    cost : Mapped[float] = mapped_column(Float)
     work_discount : Mapped[float] = mapped_column(Float, default=0)
 
     # Relationships
@@ -394,19 +398,36 @@ class ServiceAdditionalWork(db.Model):
 class InvoiceRecord(db.Model):
     __tablename__ = "invoice_record"
 
-    id : Mapped[int] = mapped_column(Integer, primary_key=True)
-    service_id = mapped_column(Integer, db.ForeignKey("service_log.id"))
-    invoice_no = mapped_column(String(50), unique=True)
-    vehicle_no = mapped_column(String(50), unique=True)
-    mobile_no = mapped_column(String(50))
-    total_amount = mapped_column(Float)
-    discount = mapped_column(Float)
-    tax = mapped_column(Float)
-    net_amount = mapped_column(Float)
-    invoice_date = mapped_column(Date)
-    pdf_path = mapped_column(String(255))
+    id : Mapped[int]= mapped_column(Integer, primary_key=True)
+    service_id : Mapped[int] = mapped_column(Integer, db.ForeignKey("service_log.id"))
+    invoice_no : Mapped[str]= mapped_column(String(50), unique=True)
+    vehicle_no : Mapped[str] = mapped_column(String(50))
+    mobile_no : Mapped[str] = mapped_column(String(50))
+    total_amount : Mapped[float] = mapped_column(Float)
+    discount : Mapped[float] = mapped_column(Float)
+    tax : Mapped[float] = mapped_column(Float)
+    net_amount : Mapped[float] = mapped_column(Float)
+    invoice_date : Mapped[datetime] = mapped_column(Date)
+    pdf_path : Mapped[str] = mapped_column(String(255))
+    status : Mapped[str] = mapped_column(String(20), default="OPEN")
+    jobcard_no : Mapped[str] = mapped_column(String(50))
+
 
     service = relationship("ServiceLog", back_populates="invoice")
+
+# =============================
+#       HELPER FUNCTIONS
+# ==============================
+# Invoice Lock Checker
+def invoice_locked(service_id):
+    invoice = InvoiceRecord.query.filter_by(service_id=service_id).first()
+
+    return invoice and invoice.status in ["CLOSED", "CANCELLED"]
+
+# Title Case function
+def title_case(text):
+    return text.strip().title() if text else text
+
 
 # Main Route
 @app.route('/')
@@ -424,16 +445,19 @@ def add_employee():
 @app.route('/add_customer', methods=['GET', 'POST'])
 @login_required
 def add_customer():
+    vehicle_number = request.args.get('vehicle_number', '')
+
     if request.method == 'POST':
-        customer_name = request.form['customer_name']
-        vehicle_number = request.form['vehicle_number']
+        customer_name = request.form['customer_name'].title()
+        vehicle_number = request.form['vehicle_number'].upper()
         mobile_number = request.form['mobile_number']
-        vehicle_model = request.form['vehicle_model']
-        chassis_number = request.form['chassis_number']
-        address = request.form['address']
-        gst_number = request.form['gst_number']
+        vehicle_model = request.form['vehicle_model'].upper()
+        chassis_number = request.form['chassis_number'].upper()
+        address = request.form['address'].title()
+        gst_number = request.form['gst_number'].upper()
 
         customer = db.session.execute(db.select(Customer).where(Customer.vehicle_number == vehicle_number)).scalar()
+
         if customer:
             flash("Customer already added.", category="warning")
             return redirect(url_for('view_customers'))
@@ -453,13 +477,13 @@ def add_customer():
         flash("Customer added successfully.", category="success")
         return redirect(url_for('view_customers'))
 
-    return render_template('customers/add_customer.html')
+    return render_template('customers/add_customer.html', vehicle_number=vehicle_number)
 
 # Add Complaint route
 @app.route('/add_complaint', methods=['GET', 'POST'])
 def add_complaint():
     if request.method == 'POST':
-        complaint_name = request.form['complaint_name']
+        complaint_name = request.form['complaint_name'].title()
 
         # Check if complaint exists in the database
         result = db.session.execute(db.select(Complaint).where(Complaint.complaint_name == complaint_name)).scalar()
@@ -483,27 +507,20 @@ def add_complaint():
 def add_service():
     service_types = ["Free Service", "Paid Service", "AMC Service", "Accident Repairs"]
 
-    vehicle_models = ["Vespa LX", "Vespa VX", "Vespa ZX BS6", "Vespa VXL BS4", "Vespa S BS4", "Vespa SXL BS4",
-                      "Vespa SXL BS6", "Vespa UrbanClub","Vespa VXL BS6", "Vespa VXL DualTone", "Vespa SXL DualTone",
-                       "Vespa VXL 70th Edition", "Vespa SXL Racing 60's", "aprilia STORM BS4", "aprilia SR125 BS4",
-                      "aprilia SR150 BS4", "aprilia SR160 BS6 v1", "aprilia SR125 BS6 v2", "aprilia SR160 BS6 v2",
-                      "aprilia SXR125 BS6", "aprilia SXR160 BS6"]
-
-
     if request.method == 'POST':
 
         arrival_date = datetime.strptime(request.form.get('arrival_date'), '%Y-%m-%d').date()
-        service_type = request.form.get('service_type')
-        customer_name = request.form['customer_name']
-        vehicle_number = request.form['vehicle_number']
+        service_type = request.form.get('service_type').title()
+        customer_name = request.form['customer_name'].title()
+        vehicle_number = request.form['vehicle_number'].upper()
         mobile_number = request.form['mobile_number']
-        vehicle_model = request.form['vehicle_model']
-        chassis_number = request.form['chassis_number']
+        vehicle_model = request.form['vehicle_model'].upper()
+        chassis_number = request.form['chassis_number'].upper()
         vehicle_reading = request.form['vehicle_reading']
-        technician = request.form['technician']
-        vehicle_complaints = request.form['vehicle_complaints']
-        address = request.form['address']
-        gst_number = request.form['gst_number']
+        technician = request.form['technician'].title()
+        vehicle_complaints = request.form['vehicle_complaints'].title()
+        address = request.form['address'].title()
+        gst_number = request.form['gst_number'].upper()
 
         new_service = ServiceLog(
             arrival_date=arrival_date,
@@ -520,12 +537,17 @@ def add_service():
             vehicle_complaints=vehicle_complaints,
         )
         db.session.add(new_service)
+        db.session.flush()
+
+        new_service.jobcard_no = (
+            f"JC-{datetime.now().strftime('%y%m')}-{new_service.id:03d}"
+        )
         db.session.commit()
+
         flash("Vehicle added to service list successfully.", category="success")
         return redirect(url_for('add_service'))
 
     return render_template('services/add_service.html',
-                           vehicle_models=vehicle_models,
                            service_types=service_types,
                            )
 
@@ -535,8 +557,9 @@ def add_service():
 def add_spare():
 
     if request.method == 'POST':
-        part_code = request.form['part_code']
-        part_description = request.form['part_description']
+        part_code = request.form['part_code'].upper()
+        part_description = request.form['part_description'].title()
+        hsn_code = request.form['hsn_code']
         quantity = request.form['quantity']
         price = request.form['price']
 
@@ -550,6 +573,7 @@ def add_spare():
         new_spare = Spare(
             part_code=part_code,
             part_description=part_description,
+            hsn_code=hsn_code,
             quantity=quantity,
             price=price,
         )
@@ -565,8 +589,8 @@ def add_spare():
 def add_labour():
 
     if request.method == 'POST':
-        labour_code = request.form['labour_code']
-        labour_description = request.form['labour_description']
+        labour_code = request.form['labour_code'].upper()
+        labour_description = request.form['labour_description'].title()
         labour_cost = request.form['labour_cost']
 
         result = db.session.execute(db.select(Labour).where(Labour.labour_code == labour_code)).scalar()
@@ -591,8 +615,8 @@ def add_labour():
 def add_ow():
 
     if request.method == 'POST':
-        ow_code = request.form['ow_code']
-        ow_description = request.form['ow_description']
+        ow_code = request.form['ow_code'].upper()
+        ow_description = request.form['ow_description'].title()
 
         # Existing check for outside work in data
         result = db.session.execute(
@@ -620,7 +644,13 @@ def add_ow():
 def add_vehicle_spares(service_id):
 
     service = ServiceLog.query.get(service_id)
-    print(service)
+
+    # Checking for service id is opened or closed for this corresponding action
+    if invoice_locked(service_id):
+        flash("Invoice is closed. Editing not allowed.", category="danger")
+        return redirect(url_for('add_service'))
+
+    # Getting User inputs from input form
     if request.method == 'POST':
         part_code = request.form['part_code']
         quantity = int(request.form['quantity'])
@@ -670,6 +700,12 @@ def add_vehicle_labour(service_id):
 
     service = ServiceLog.query.get_or_404(service_id)
 
+    # Checking for service id is opened or closed for this corresponding action
+    if invoice_locked(service_id):
+        flash("Invoice is closed. Editing not allowed.", category="danger")
+        return redirect(url_for('add_service'))
+
+    # Getting User inputs from input form
     if request.method == 'POST':
         labour_code = request.form['labour_code']
         labour_discount = request.form['labour_discount']
@@ -706,8 +742,15 @@ def add_vehicle_labour(service_id):
 @app.route('/add_os_work/<int:service_id>', methods=['GET', 'POST'])
 @login_required
 def add_vehicle_os_work(service_id):
+
     service = ServiceLog.query.get_or_404(service_id)
 
+    # Checking for service id is opened or closed for this corresponding action
+    if invoice_locked(service_id):
+        flash("Invoice is closed. Editing not allowed.", category="danger")
+        return redirect(url_for('add_service'))
+
+    # Getting User inputs from input form
     if request.method == 'POST':
         ow_code = request.form['ow_code']
         cost = int(request.form['cost'])
@@ -749,6 +792,123 @@ def add_vehicle_os_work(service_id):
     return render_template('services/show_vehicle_details.html', service=service)
 
 
+# =========================== Import Routes ================================
+@app.route('/import_spares', methods=['POST'])
+@login_required
+def import_spares():
+
+    if request.method == 'POST':
+
+        file = request.files['file']
+
+        if not file:
+            flash("Please select a file.", category="warning")
+            return redirect(url_for('import_spares'))
+
+        try:
+            df = pd.read_excel(file)
+
+            imported = 0
+            updated = 0
+
+            for _, row in df.iterrows():
+
+                part_code = str(row['Part Code']).strip().upper()
+
+                existing = Spare.query.filter_by(
+                    part_code=str(row['Part Code']).upper()
+                ).first()
+
+                if existing:
+                    existing.part_description = (
+                        "" if pd.isna(row['Part Description']) else str(row['Part Description']).strip().title()
+                    )
+                    existing.hsn_code = str(row['HSN Code']).strip()
+                    existing.quantity += int(row['Quantity'])
+
+                    existing.price = (
+                        0 if pd.isna(row['Price']) else int(row['Price'])
+                    )
+                    updated += 1
+
+                else:
+                    spare = Spare(
+                        part_code=part_code,
+                        part_description="" if pd.isna(row['Part Description']) else str(row['Part Description']).strip().title(),
+                        hsn_code=str(row['HSN Code']).strip(),
+                        quantity="" if pd.isna(row['Quantity']) else int(row['Quantity']),
+                        price="" if pd.isna(row['Price']) else float(row['Price'])
+                    )
+                    db.session.add(spare)
+                    imported += 1
+
+            db.session.commit()
+            flash(
+                f"{imported} spares imported successfully."
+                f"{updated} duplicates skipped ",
+                category="success"
+            )
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Import failed: {str(e)}", category="danger")
+
+            return redirect(url_for('view_inventory'))
+
+        return render_template('inventory/add_spare.html')
+
+@app.route('/import_customers', methods=['POST'])
+@login_required
+def import_customers():
+    if request.method == 'POST':
+        file = request.files['file']
+
+        if not file:
+            flash("Please select a file.", category="warning")
+            return redirect(url_for('import_customers'))
+
+        try:
+            df = pd.read_excel(file)
+
+            imported = 0
+            skipped = 0
+
+            for _, row in df.iterrows():
+
+                vehicle_number = str(
+                    row['Vehicle Number']
+                ).strip().upper()
+
+                existing = Customer.query.filter_by(
+                    vehicle_number=str(row['Vehicle Number']).upper()
+                ).first()
+
+                if existing:
+                    skipped += 1
+                    continue
+
+                customer = Customer(
+                    customer_name="" if pd.isna(row['Customer Name']) else str(row['Customer Name']).strip().title(),
+                    vehicle_number=vehicle_number,
+                    mobile_number=str(row['Mobile Number']).strip(),
+                    vehicle_model="" if pd.isna(row['Vehicle Model']) else str(row['Vehicle Model']).strip().upper(),
+                    chassis_number=str(row['Chassis Number']).strip().upper(),
+                    address=str(row['Address']).strip().title(),
+                    gst_number=str(row['GST Number']).strip().upper(),
+                )
+                db.session.add(customer)
+                imported += 1
+
+            db.session.commit()
+            flash(
+                f"{imported} customers imported successfully."
+                f"{skipped} duplicates skipped.",
+                category="success"
+            )
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Import failed: {str(e)}", category="danger")
+
+        return redirect(url_for('view_customers'))
 # =========================== Deletion Routes ================================
 # vehicle-spare deletion route
 @app.route('/delete_vehicle_spare/<int:item_id>/<int:service_id>', methods=['POST'])
@@ -905,7 +1065,7 @@ def search_customer():
             "gst_number": customer.gst_number
         })
 
-    return jsonify({"found": False})
+    return jsonify({"found": False, "redirect": url_for("add_customer")})
 
 # =========================== Displaying Routes =================================
 # View Employees route
@@ -917,72 +1077,384 @@ def view_employees():
 @app.route('/customers')
 @login_required
 def view_customers():
-    customers = db.session.execute(db.select(Customer)).scalars().all()
-    return render_template('customers/view_customers.html', customers=customers)
+
+    search = request.args.get('search', '')
+
+    query = db.select(Customer)
+
+    if search:
+        query = query.where(or_(Customer.vehicle_number.ilike(f"%{search}%"),
+                                Customer.chassis_number.ilike(f"%{search}%")
+                                )
+                            )
+
+    customers = (db.session.execute(query.order_by(Customer.vehicle_number))
+                 .scalars()
+                 .all()
+                 )
+
+    return render_template('customers/view_customers.html', customers=customers, search=search)
 
 # View servicing vehicles route
 @app.route('/services')
 @login_required
 def view_services():
-    services = db.session.execute(db.select(ServiceLog)).scalars().all()
+    services = (db.session.query(ServiceLog)
+                .outerjoin(InvoiceRecord)
+                .filter((InvoiceRecord.status == None) | (InvoiceRecord.status == "OPEN")).all()
+    )
     return render_template('services/view_services.html', services=services)
 
-# View inventory route
+# VIEW INVENTORY ROUTE
 @app.route('/inventory', methods=['GET', 'POST'])
 @login_required
 def view_inventory():
     spares_details = db.session.execute(db.select(Spare)).scalars().all()
     return render_template('inventory/inventory.html', inventory=spares_details)
 
-# View invoice route
-@app.route('/invoice/<int:service_id>', methods=['GET', 'POST'])
-@login_required
-def view_invoice(service_id):
-    service = ServiceLog.query.get_or_404(service_id)
-
-    existing = db.session.execute(
-        db.select(InvoiceRecord).where(
-            InvoiceRecord.service_id == service.id
-        )
-    ).scalar()
-
-    if not existing:
-        record = InvoiceRecord(
-            service_id=service_id,
-            invoice_no=f"SI260000{service.id}",
-            vehicle_no=service.vehicle_number,
-            mobile_no=service.mobile_number,
-            total_amount=service.total_amount,
-            discount=service.total_discount_amount,
-            tax=service.total_tax_amount,
-            net_amount=service.total_net_amount,
-            invoice_date=datetime.today().date(),
-            pdf_path=""
-        )
-        db.session.add(record)
-        db.session.commit()
-
-    return render_template('billing_file/invoice.html',
-                           service=service
-                           )
-
-# View Labours route
+# VIEW LABOURS ROUTE
 @app.route('/labours', methods=['GET', 'POST'])
 @login_required
 def view_labours():
     labours = db.session.execute(db.select(Labour)).scalars().all()
     return render_template('labour/view_labours.html', labours=labours)
 
+# VIEW INVOICE ROUTE
+@app.route('/invoice/<int:service_id>', methods=['GET', 'POST'])
+def view_invoice(service_id):
+    service = ServiceLog.query.get_or_404(service_id)
+    invoice_no = f"INV-{datetime.now().strftime('%y%m')}-{service.id:04d}"
+    today = datetime.today().strftime("%d/%m/%Y")
+    invoice = InvoiceRecord.query.filter_by(
+        service_id=service_id,
+    ).first()
 
-# ================================ Records Routes =================================
-@app.route('/record_invoice', methods=['GET', 'POST'])
+    return render_template('billing_file/service_invoice/invoice.html',
+                           service=service,
+                           invoice=invoice,
+                           invoice_no=invoice_no,
+                           today=today
+                           )
+
+# VIEW INVOICE PDF
+@app.route('/view_saved_invoice/<int:invoice_id>')
+def view_saved_invoice(invoice_id):
+    invoice = InvoiceRecord.query.get_or_404(invoice_id)
+
+    # return send_file(
+    #     invoice.pdf_path,
+    #     mimetype='application/pdf',
+    #     as_attachment=False
+    # )
+    return render_template('billing_file/service_invoice/invoice_pdf.html',
+                           service=invoice.service,
+                           invoice=invoice,
+                           invoice_no=invoice.invoice_no,
+                           today=invoice.invoice_date.strftime("%d/%m/%Y")
+                           )
+
+# SERVICE HISTORY ROUTE
+@app.route('/service_history')
 @login_required
-def record_invoice():
-    pass
+def service_history():
+    query = (db.session.query(ServiceLog)
+                .join(InvoiceRecord)
+                .filter(InvoiceRecord.status.in_(
+                    ["CLOSED","CANCELLED"]
+                    )
+                )
+    )
+    vehicle_number = request.args.get("vehicle_number" )
+    from_date = request.args.get("from_date")
+    to_date = request.args.get("to_date")
 
+    if vehicle_number:
+        query = query.filter(
+            ServiceLog.vehicle_number.ilike(f"%{vehicle_number}%")
+        )
+
+    if from_date:
+        query = query.filter(
+            ServiceLog.arrival_date >= datetime.strptime(from_date, "%d/%m/%Y").date()
+        )
+
+    if to_date:
+        query = query.filter(
+            ServiceLog.arrival_date <= datetime.strptime(to_date, "%d/%m/%Y").date()
+        )
+
+    # Helper to filtering in html
+    query = query.order_by(ServiceLog.arrival_date.desc())
+    if not vehicle_number and not from_date and not to_date:
+        query = query.limit(15)
+
+    # Helper to load all if not filtered
+    services = query.all()
+
+    return render_template('services/service_history.html', services=services)
+
+# INVOICE HISTORY ROUTE
+@app.route('/invoice_records')
+@login_required
+def invoice_records():
+    query = InvoiceRecord.query
+
+    invoice_no = request.args.get("invoice_number")
+    from_date = request.args.get("from_date")
+    to_date = request.args.get("to_date")
+
+    if invoice_no:
+        query = query.filter(
+            InvoiceRecord.invoice_no.ilike(f"%{invoice_no}%")
+        )
+
+    if from_date:
+        query = query.filter(
+            InvoiceRecord.invoice_date >= datetime.strptime(from_date, "%d/%m/%Y").date()
+        )
+
+    if to_date:
+        query = query.filter(
+            InvoiceRecord.invoice_date <= datetime.strptime(to_date, "%d/%m/%Y").date()
+        )
+
+    query = query.order_by(InvoiceRecord.invoice_no.desc())
+    if not invoice_no and not from_date and not to_date:
+        query = query.limit(15)
+
+    invoices = query.all()
+
+    return render_template('billing_file/invoice_records.html', invoices=invoices)
+
+
+# ================================ RECORDING ROUTES =================================
+@app.route('/save_invoice/<int:service_id>')
+@login_required
+def save_invoice(service_id):
+
+    service = ServiceLog.query.get_or_404(service_id)
+    invoice_no = (
+        f"INV-{datetime.now().strftime('%y%m')}-{service.id:04d}"
+    )
+    today = datetime.today().date().strftime("%d/%m/%Y")
+
+    # Needs to check for existing invoice record
+    existing = InvoiceRecord.query.filter_by(
+        service_id=service_id
+    ).first()
+
+    if existing:
+        flash("Invoice already recorded")
+        return redirect(url_for('invoice_records'))
+
+
+    # PDF file saving location
+    os.makedirs("static/invoices", exist_ok=True)
+
+    # PDF file path
+    pdf_file = f"static/invoices/{invoice_no}.pdf"
+
+    # PDF Generation Code
+    html = render_template(
+        "billing_file/service_invoice/invoice_pdf.html",
+        service=service,
+        invoice=None,
+        invoice_no=invoice_no,
+        today=today
+    )
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.set_content(
+            html,
+            wait_until="networkidle"
+        )
+
+        page.pdf(
+            path=pdf_file,
+            format="A4",
+            print_background=True,
+            margin={
+                "top": "5mm",
+                "bottom": "5mm",
+                "left": "5mm",
+                "right": "5mm"
+            }
+        )
+        browser.close()
+
+    record = InvoiceRecord(
+        service_id=service_id,
+        invoice_no=invoice_no,
+        jobcard_no=service.jobcard_no,
+        vehicle_no=service.vehicle_number,
+        mobile_no=service.mobile_number,
+        total_amount=service.total_amount,
+        discount=service.total_discount_amount,
+        tax=service.total_tax_amount,
+        net_amount=service.total_net_amount,
+        invoice_date=datetime.today().date(),
+        pdf_path=pdf_file
+    )
+    db.session.add(record)
+    db.session.commit()
+    flash("Invoice recorded successfully.", category="success")
+
+    return send_file(
+        pdf_file,
+        mimetype='application/pdf',
+    )
+
+
+# ================================ EDITING ROUTES =================================
+@app.route('/edit_customer/<int:customer_id>', methods=['GET', 'POST'])
+@login_required
+def edit_customer(customer_id):
+
+    customer = Customer.query.get_or_404(customer_id)
+
+    if request.method == "POST":
+        vehicle_number = request.form["vehicle_number"].upper()
+        chassis_number = request.form["chassis_number"].upper()
+        mobile_number = request.form["mobile_number"]
+
+        # Check Vehicle Number
+        existing_vehicle = Customer.query.filter(
+            Customer.vehicle_number == vehicle_number,
+            Customer.id != customer.id
+        ).first()
+
+        if existing_vehicle:
+            flash("Vehicle number already exists.", "warning")
+            return redirect(url_for('edit_customer', customer_id=customer.id))
+
+        # Check Chassis Number
+        existing_chassis = Customer.query.filter(
+            Customer.chassis_number == chassis_number,
+            Customer.id != customer.id
+        ).first()
+
+        if existing_chassis:
+            flash("Chassis number already exists.", "warning")
+            return redirect(url_for('edit_customer', customer_id=customer.id))
+
+        # Check Mobile Number
+        existing_mobile = Customer.query.filter(
+            Customer.mobile_number == mobile_number,
+            Customer.id != customer.id
+        ).first()
+
+        if existing_mobile:
+            flash("Mobile number already exists.", "warning")
+            return redirect(url_for('edit_customer', customer_id=id))
+
+
+        # Update customer
+        customer.customer_name = request.form["customer_name"].title()
+        customer.vehicle_number = request.form["vehicle_number"].upper()
+        customer.chassis_number = request.form["chassis_number"].upper()
+        customer.mobile_number = request.form["mobile_number"]
+        customer.vehicle_model = request.form["vehicle_model"].upper()
+        customer.address = request.form["address"].title()
+        customer.gst_number = request.form["gst_number"].upper()
+
+        db.session.commit()
+        flash("Customer updated successfully.", category="success")
+        return redirect(url_for('view_customers'))
+
+    return render_template(
+        'customers/edit_customer.html', customer=customer
+    )
+
+
+# =============================== INVOICE STATUS ROUTES ==============================
+# INVOICE CLOSING ROUTE
+@app.route('/close_invoice/<int:invoice_id>')
+@login_required
+def close_invoice(invoice_id):
+    invoice = InvoiceRecord.query.get_or_404(invoice_id)
+
+    invoice.status = "CLOSED"
+    db.session.commit()
+
+    flash("Invoice closed successfully.", category="success")
+    return redirect(url_for("invoice_records"))
+
+# INVOICE CANCELLED ROUTE
+@app.route('/cancel_invoice/<int:invoice_id>')
+@login_required
+def cancel_invoice(invoice_id):
+    invoice = InvoiceRecord.query.get_or_404(invoice_id)
+    invoice.status = "CANCELLED"
+    db.session.commit()
+
+    flash("Invoice cancelled successfully.", category="success")
+    return redirect(url_for("invoice_records"))
+
+# =============================== Downloading Routes ==========================
+@app.route('/download_customer_template')
+def download_customer_template():
+
+    columns = [
+        "Customer Name",
+        "Vehicle Number",
+        "Mobile Number",
+        "Vehicle Model",
+        "Chassis Number",
+        "Address",
+        "GST Number"
+    ]
+    df = pd.DataFrame(columns=columns)
+
+    file_path = "static/templates/customer_template.xlsx"
+
+    os.makedirs(
+        os.path.dirname(file_path),
+        exist_ok=True
+    )
+
+    df.to_excel(
+        file_path, index=False
+    )
+
+    return send_file(
+        file_path,
+        as_attachment=True,
+        download_name="customer_template.xlsx"
+    )
+
+@app.route('/download_spare_template')
+def download_spare_template():
+
+    columns = [
+        "Part Code",
+        "Part Name",
+        "HSN Code",
+        "Quantity",
+        "price"
+    ]
+    df = pd.DataFrame(columns=columns)
+
+    file_path = "static/templates/spare_template.xlsx"
+
+    os.makedirs(
+        os.path.dirname(file_path),
+        exist_ok=True
+    )
+
+    df.to_excel(
+        file_path, index=False
+    )
+
+    return send_file(
+        file_path,
+        as_attachment=True,
+        download_name="spare_template.xlsx"
+    )
 
 # =============================== User Login/Logout Routes ==========================
-# Login route
+# LOGIN ROUTE
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -1006,7 +1478,7 @@ def login():
 
     return render_template('credentials/login.html')
 
-# Register route
+# REGISTER ROUTE
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
@@ -1034,7 +1506,7 @@ def register():
         return redirect(url_for('home'))
     return render_template('credentials/register.html')
 
-# Logout route
+# LOGOUT ROUTE
 @app.route('/logout')
 @login_required
 def logout():
@@ -1042,6 +1514,6 @@ def logout():
     flash("Logged out successfully.", category="info")
     return redirect(url_for('login'))
 
-# Flask Code (Part 2)
+# FLASK CODE PART 2
 if __name__ == '__main__':
     app.run(debug=True)

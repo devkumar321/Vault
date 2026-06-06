@@ -1,8 +1,8 @@
-"""initial
+"""Initial migration
 
-Revision ID: d37ad8b8b77f
+Revision ID: f9afb801c58d
 Revises: 
-Create Date: 2026-05-27 01:33:51.953578
+Create Date: 2026-05-31 12:59:15.709833
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'd37ad8b8b77f'
+revision = 'f9afb801c58d'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -48,7 +48,7 @@ def upgrade():
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('labour_code', sa.String(length=100), nullable=False),
     sa.Column('labour_description', sa.String(length=100), nullable=False),
-    sa.Column('labour_cost', sa.Integer(), nullable=False),
+    sa.Column('labour_cost', sa.Float(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('labour_code')
     )
@@ -66,15 +66,16 @@ def upgrade():
     sa.Column('vehicle_reading', sa.String(length=50), nullable=False),
     sa.Column('technician', sa.String(length=50), nullable=False),
     sa.Column('vehicle_complaints', sa.Text(), nullable=False),
+    sa.Column('jobcard_no', sa.String(length=50), nullable=False),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('vehicle_number')
+    sa.UniqueConstraint('jobcard_no')
     )
     op.create_table('spare',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('part_code', sa.String(length=100), nullable=False),
     sa.Column('part_description', sa.String(length=100), nullable=False),
     sa.Column('quantity', sa.Integer(), nullable=False),
-    sa.Column('price', sa.Integer(), nullable=False),
+    sa.Column('price', sa.Float(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('part_code')
     )
@@ -82,32 +83,33 @@ def upgrade():
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('username', sa.String(length=100), nullable=False),
     sa.Column('email', sa.String(length=100), nullable=False),
-    sa.Column('password', sa.String(length=100), nullable=False),
+    sa.Column('password', sa.String(length=255), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('email')
     )
     op.create_table('invoice_record',
     sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('service_id', sa.Integer(), nullable=True),
-    sa.Column('invoice_no', sa.String(length=50), nullable=True),
-    sa.Column('vehicle_no', sa.String(length=50), nullable=True),
-    sa.Column('mobile_no', sa.String(length=50), nullable=True),
-    sa.Column('total_amount', sa.Float(), nullable=True),
-    sa.Column('discount', sa.Float(), nullable=True),
-    sa.Column('tax', sa.Float(), nullable=True),
-    sa.Column('net_amount', sa.Float(), nullable=True),
-    sa.Column('invoice_date', sa.Date(), nullable=True),
-    sa.Column('pdf_path', sa.String(length=255), nullable=True),
+    sa.Column('service_id', sa.Integer(), nullable=False),
+    sa.Column('invoice_no', sa.String(length=50), nullable=False),
+    sa.Column('vehicle_no', sa.String(length=50), nullable=False),
+    sa.Column('mobile_no', sa.String(length=50), nullable=False),
+    sa.Column('total_amount', sa.Float(), nullable=False),
+    sa.Column('discount', sa.Float(), nullable=False),
+    sa.Column('tax', sa.Float(), nullable=False),
+    sa.Column('net_amount', sa.Float(), nullable=False),
+    sa.Column('invoice_date', sa.Date(), nullable=False),
+    sa.Column('pdf_path', sa.String(length=255), nullable=False),
+    sa.Column('status', sa.String(length=20), nullable=False),
+    sa.Column('jobcard_no', sa.String(length=50), nullable=False),
     sa.ForeignKeyConstraint(['service_id'], ['service_log.id'], ),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('invoice_no'),
-    sa.UniqueConstraint('vehicle_no')
+    sa.UniqueConstraint('invoice_no')
     )
     op.create_table('service_additional_work',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('service_id', sa.Integer(), nullable=False),
     sa.Column('additional_work_id', sa.Integer(), nullable=False),
-    sa.Column('cost', sa.Integer(), nullable=False),
+    sa.Column('cost', sa.Float(), nullable=False),
     sa.Column('work_discount', sa.Float(), nullable=False),
     sa.ForeignKeyConstraint(['additional_work_id'], ['additional_works.id'], ),
     sa.ForeignKeyConstraint(['service_id'], ['service_log.id'], ),

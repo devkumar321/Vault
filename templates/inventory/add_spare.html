@@ -1,27 +1,81 @@
 {% extends "base.html" %}
 {% block title %}Add Spare | Invento{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/add-forms.css') }}">
+{% endblock %}
 {% block content %}
-    <div>
-        <h3 class="mb-3">Add Spare</h3>
-        <form action="{{ url_for('add_spare') }}" method="POST" class="col-5">
+<div class="row">
+
+    <!-- Single Spare Entry -->
+    <div class="col-md-6">
+        <h3 class="mb-3">Spare Add Form</h3>
+
+        <form action="{{ url_for('add_spare') }}" method="POST" class="add-spare-form">
+
             <div class="form-floating mb-3">
-                <input type="text" name="part_code" class="form-control" placeholder="Part Code" required>
+                <input type="text" name="part_code" class="form-control" required>
                 <label>Part Code</label>
             </div>
+
             <div class="form-floating mb-3">
-                <input type="text" name="part_description" class="form-control" placeholder="Part Description" required>
+                <input type="text" name="part_description" class="form-control" required>
                 <label>Part Description</label>
             </div>
+
             <div class="form-floating mb-3">
-                <input type="text" name="quantity" class="form-control" placeholder="Quantity" required>
+                <input type="text" name="hsn_code" class="form-control">
+                <label>HSN Code</label>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input type="number" name="quantity" class="form-control" required>
                 <label>Quantity</label>
             </div>
+
             <div class="form-floating mb-3">
-                <input type="number" name="price" class="form-control" placeholder="Price" required>
+                <input type="number" name="price" class="form-control" required>
                 <label>Selling Price</label>
             </div>
 
-            <button class="btn btn-large btn-primary btn-block w-25 sign-in-btn">Add</button>
+            <button class="btn btn-primary btn-sm">
+                Add Spare
+            </button>
+
         </form>
     </div>
+
+    <!-- Bulk Upload -->
+    <div class="col-md-6">
+
+        <h3 class="mb-3">Bulk Import Spares</h3>
+
+        <form action="{{ url_for('import_spares') }}"
+              method="POST"
+              class="add-spare-form"
+              enctype="multipart/form-data">
+
+            <div class="mb-3">
+                <input
+                    type="file"
+                    name="file"
+                    class="form-control input-text"
+                    accept=".xlsx,.xls,.csv"
+                    required>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-sm">
+                Import file
+            </button>
+
+            <a href="{{ url_for('download_spare_template') }}"
+               class="btn btn-outline-secondary btn-sm">
+                Download Template
+            </a>
+        </form>
+
+    </div>
+
+</div>
+
+
 {% endblock %}
