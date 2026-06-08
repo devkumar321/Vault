@@ -187,9 +187,7 @@ input {
 
 
 /* Individual Vehicle Sheet Styles */
-.input-text {
-    font-size: 12px;
-}
+
 
 .partial-form-style {
     font-size: 14px;
@@ -464,3 +462,30 @@ body{
     padding: 4px;
 }
 
+
+/* ========================== Buttons styles ========================= */
+.selection-input {
+    font-size: 12px;
+}
+
+.input-text {
+    font-size: 12px;
+}
+
+
+/* ========================== Buttons styles ========================= */
+.search-btn {
+    width: 80px;
+}
+
+.filter-btn {
+    width: 80px;
+}
+
+.reset-btn {
+    width: 80px;
+}
+
+.clear-btn {
+    width: 80px;
+}

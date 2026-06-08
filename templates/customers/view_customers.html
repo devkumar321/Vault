@@ -4,17 +4,15 @@
 <h3>Customer List</h3>
 
 <div class="cust-records-wrapper">
-    <form method="GET" class="row g-2 cust-records-filter">
+    <form method="GET" class="row g-2">
         <!--    Search via Vehicle-Number-->
         <div class="col-md-4">
             <input
                 type="text"
                 name="search"
                 class="form-control input-text"
-                style="width: 250px"
                 placeholder="Vehicle Number or VIN Number"
                 value="{{ search }}"
-
             >
         </div>
 
@@ -22,7 +20,7 @@
         <div class="col-md-1">
             <button
                 type="submit"
-                class="btn btn-sm btn-primary">
+                class="btn btn-sm btn-success search-btn">
                 Search
             </button>
         </div>
@@ -31,7 +29,7 @@
         <div class="col-md-2">
             <a
                 href="{{ url_for('view_customers') }}"
-                class="btn btn-sm btn-secondary">
+                class="btn btn-sm btn-outline-secondary reset-btn">
                 Reset
             </a>
         </div>

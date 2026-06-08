@@ -1,270 +1,190 @@
 {% extends "base.html" %}
-{% block title %}Vehicle Spares | Invento{% endblock %}
+{% block title %}Vehicle JC | Invento{% endblock %}
 {% block content %}
 
-<!--Customer Details-->
-<div>
-    <h3>Customer Vehicle Overview</h3>
-    <table class="table table-hover table-bordered serv-vehicle-table">
-        <thead class="cust-head">
-        <tr>
-            <th>Arrival Date</th>
-            <th>Customer Name</th>
-            <th>Vehicle Number</th>
-            <th>Contact Details</th>
-            <th>Service Technician</th>
-        </tr>
-        </thead>
-        <tbody class="cust-body">
-        <tr>
-            <td>{{ service.arrival_date }}</td>
-            <td>{{ service.customer_name }}</td>
-            <td>{{ service.vehicle_number}}</td>
-            <td>{{ service.mobile_number}}</td>
-            <td>{{ service.technician }}</td>
-        </tr>
-        </tbody>
-    </table>
-</div>
+<div id="serviceData" data-service-id="{{ service.id }}">
+    <!--Customer Details-->
+    <div>
+        <h3>Customer Vehicle Overview</h3>
+        <table class="table table-hover table-bordered serv-vehicle-table">
+            <thead class="cust-head">
+            <tr>
+                <th>Arrival Date</th>
+                <th>Customer Name</th>
+                <th>Vehicle Number</th>
+                <th>Contact Details</th>
+                <th>Service Technician</th>
+            </tr>
+            </thead>
+            <tbody class="cust-body">
+            <tr>
+                <td>{{ service.arrival_date }}</td>
+                <td>{{ service.customer_name }}</td>
+                <td>{{ service.vehicle_number}}</td>
+                <td>{{ service.mobile_number}}</td>
+                <td>{{ service.technician }}</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 
-<!--Part Details-->
-<div class="inv-vehicle spare-box">
-    <h6 class="cv-overview1">Search for spares</h6>
-    <input type="text"
-           class="form-control mb-2 input-text"
-           id="searchBoxForSpare"
-           autocomplete="off"
-           placeholder="Search Spare by name or code...">
-    <div id="searchResultsForSpare"></div>
-    <h5 class="mt-4 cv-overview2">Added Spares</h5>
-    <table class="table table-bordered serv-vehicle-table">
-        <thead>
-            <tr>
-                <th style="width:5%;">S.No</th>
-                <th>Part Code</th>
-                <th>Part Name</th>
-                <th style="width:5%;">Quantity Added</th>
-                <th>Unit Price</th>
-                <th>Total Amount</th>
-                <th>Discount</th>
-                <th>Taxable Value</th>
-                <th>Tax value</th>
-                <th>Net Amt</th>
-                <th class="action-button">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in service.spares_used %}
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td>{{ item.spare.part_code }}</td>
-                <td>{{ item.spare.part_description }}</td>
-                <td>{{ item.quantity_used }}</td>
-                <td>{{ item.spare.price }}</td>
-                <td>{{ item.spare_total_value }}</td>
-                <td>{{ item.spare_discount }}</td>
-                <td>{{ item.spare_taxable_value }}</td>
-                <td>{{ item.spare_tax_value }}</td>
-                <td>{{ item.spare_net_amt }}</td>
-                <td class="text-center align-middle">
-                  <form action="{{ url_for('delete_vehicle_spare', item_id=item.id, service_id=service.id ) }}" method="POST">
-                      <button type="submit" class="btn btn-link p-0 ">
-                        <img src="{{ url_for('static', filename='images/minus-48.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
-                      </button>
-                  </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+    <!--Part Details-->
+    <div class="inv-vehicle spare-box">
+        <h6 class="cv-overview1">Search for spares</h6>
+        <input type="text"
+               class="form-control mb-2 input-text"
+               id="searchBoxForSpare"
+               autocomplete="off"
+               placeholder="Search Spare by name or code...">
+        <div id="searchResultsForSpare"></div>
+        <h5 class="mt-4 cv-overview2">Added Spares</h5>
+        <table class="table table-bordered serv-vehicle-table">
+            <thead>
+                <tr>
+                    <th style="width:5%;">S.No</th>
+                    <th>Part Code</th>
+                    <th>Part Name</th>
+                    <th style="width:5%;">Quantity Added</th>
+                    <th>Unit Price</th>
+                    <th>Total Amount</th>
+                    <th>Discount</th>
+                    <th>Taxable Value</th>
+                    <th>Tax value</th>
+                    <th>Net Amt</th>
+                    <th class="action-button">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in service.spares_used %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ item.spare.part_code }}</td>
+                    <td>{{ item.spare.part_description }}</td>
+                    <td>{{ item.quantity_used }}</td>
+                    <td>{{ item.spare.price }}</td>
+                    <td>{{ item.spare_total_value }}</td>
+                    <td>{{ item.spare_discount }}</td>
+                    <td>{{ item.spare_taxable_value }}</td>
+                    <td>{{ item.spare_tax_value }}</td>
+                    <td>{{ item.spare_net_amt }}</td>
+                    <td class="text-center align-middle">
+                      <form action="{{ url_for('delete_vehicle_spare', item_id=item.id, service_id=service.id ) }}" method="POST">
+                          <button type="submit" class="btn btn-link p-0 ">
+                            <img src="{{ url_for('static', filename='images/minus-48.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
+                          </button>
+                      </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
-<!--Labour Details-->
-<div class="labour-box">
-    <h6 class="cv-overview1">Search for labours</h6>
-    <input type="text"
-           class="form-control mb-2 input-text"
-           id="searchBoxForLabour"
-           autocomplete="off"
-           placeholder="Search labour by name or code...">
-    <div id="searchResultsForLabour"></div>
-    <h5 class="mt-4 cv-overview2">Added Labour</h5>
-    <table class="table table-bordered serv-vehicle-table">
-        <thead>
-            <tr>
-                <th>S.No</th>
-                <th>Labour Code</th>
-                <th>Labour Description</th>
-                <th>Labour Value</th>
-                <th>Discount</th>
-                <th>Taxable Value</th>
-                <th>Tax Value</th>
-                <th>Net Amt</th>
-                <th class="action-button">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in service.labour_used %}
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td>{{ item.labour.labour_code }}</td>
-                <td>{{ item.labour.labour_description }}</td>
-                <td id="labourTotal">{{ item.labour_total_value }}</td>
-                <td>{{ item.labour_discount }}</td>
-                <td id="labourNetTotal">{{ item.labour_taxable_value }}</td>
-                <td>{{ item.labour_tax_value }}</td>
-                <td>{{ item.labour_net_amt }}</td>
-                <td class="text-center align-middle">
-                  <form action="{{ url_for('delete_vehicle_labour', item_id=item.id, service_id=service.id ) }}" method="POST">
-                      <button type="submit" class="btn btn-link p-0">
-                        <img src="{{ url_for('static', filename='images/minus-48.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
-                      </button>
-                  </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+    <!--Labour Details-->
+    <div class="labour-box">
+        <h6 class="cv-overview1">Search for labours</h6>
+        <input type="text"
+               class="form-control mb-2 input-text"
+               id="searchBoxForLabour"
+               autocomplete="off"
+               placeholder="Search labour by name or code...">
+        <div id="searchResultsForLabour"></div>
+        <h5 class="mt-4 cv-overview2">Added Labour</h5>
+        <table class="table table-bordered serv-vehicle-table">
+            <thead>
+                <tr>
+                    <th>S.No</th>
+                    <th>Labour Code</th>
+                    <th>Labour Description</th>
+                    <th>Labour Value</th>
+                    <th>Discount</th>
+                    <th>Taxable Value</th>
+                    <th>Tax Value</th>
+                    <th>Net Amt</th>
+                    <th class="action-button">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in service.labour_used %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ item.labour.labour_code }}</td>
+                    <td>{{ item.labour.labour_description }}</td>
+                    <td id="labourTotal">{{ item.labour_total_value }}</td>
+                    <td>{{ item.labour_discount }}</td>
+                    <td id="labourNetTotal">{{ item.labour_taxable_value }}</td>
+                    <td>{{ item.labour_tax_value }}</td>
+                    <td>{{ item.labour_net_amt }}</td>
+                    <td class="text-center align-middle">
+                      <form action="{{ url_for('delete_vehicle_labour', item_id=item.id, service_id=service.id ) }}" method="POST">
+                          <button type="submit" class="btn btn-link p-0">
+                            <img src="{{ url_for('static', filename='images/minus-48.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
+                          </button>
+                      </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
 
-<!--Additional Outside Work Details-->
-<div id="oswSection" data-service-id="{{ service.id }}" class="works-box">
-    <h6 class="cv-overview1">Search for works</h6>
-    <input type="text"
-           class="form-control mb-2 input-text"
-           id="searchBoxForOSW"
-           autocomplete="off"
-           placeholder="Search work by name or code...">
-    <div id="searchResultsForOSW"></div>
-    <h5 class="mt-4 cv-overview2">Added Works</h5>
-    <table class="table table-bordered serv-vehicle-table">
-        <thead>
-            <tr>
-                <th>S.No</th>
-                <th>Work Code</th>
-                <th>Work Description</th>
-                <th>Work Value</th>
-                <th>Discount</th>
-                <th>Taxable Value</th>
-                <th>Tax Value</th>
-                <th>Net Amt</th>
-                <th class="action-button">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in service.os_works %}
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td>{{ item.additional_work.ow_code }}</td>
-                <td>{{ item.additional_work.ow_description }}</td>
-                <td id="workTotal">{{ item.cost }}</td>
-                <td>{{ item.work_discount }}</td>
-                <td id="workNetTotal">{{ item.work_taxable_value }}</td>
-                <td>{{ item.work_tax_value }}</td>
-                <td>{{ item.work_net_amt }}</td>
-                <td class="text-center align-middle">
-                  <form action="{{ url_for('delete_vehicle_os_work', item_id=item.id, service_id=service.id ) }}" method="POST">
-                      <button type="submit" class="btn btn-link p-0">
-                        <img src="{{ url_for('static', filename='images/minus-48.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
-                      </button>
-                  </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+    <!--Additional Outside Work Details-->
+    <div id="oswSection" data-service-id="{{ service.id }}" class="works-box">
+        <h6 class="cv-overview1">Search for works</h6>
+        <input type="text"
+               class="form-control mb-2 input-text"
+               id="searchBoxForOSW"
+               autocomplete="off"
+               placeholder="Search work by name or code...">
+        <div id="searchResultsForOSW"></div>
+        <h5 class="mt-4 cv-overview2">Added Works</h5>
+        <table class="table table-bordered serv-vehicle-table">
+            <thead>
+                <tr>
+                    <th>S.No</th>
+                    <th>Work Code</th>
+                    <th>Work Description</th>
+                    <th>Work Value</th>
+                    <th>Discount</th>
+                    <th>Taxable Value</th>
+                    <th>Tax Value</th>
+                    <th>Net Amt</th>
+                    <th class="action-button">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in service.os_works %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ item.additional_work.ow_code }}</td>
+                    <td>{{ item.additional_work.ow_description }}</td>
+                    <td id="workTotal">{{ item.cost }}</td>
+                    <td>{{ item.work_discount }}</td>
+                    <td id="workNetTotal">{{ item.work_taxable_value }}</td>
+                    <td>{{ item.work_tax_value }}</td>
+                    <td>{{ item.work_net_amt }}</td>
+                    <td class="text-center align-middle">
+                      <form action="{{ url_for('delete_vehicle_os_work', item_id=item.id, service_id=service.id ) }}" method="POST">
+                          <button type="submit" class="btn btn-link p-0">
+                            <img src="{{ url_for('static', filename='images/minus-48.png') }}" alt="clipboard-image" class=" ms-2 clipboard-img">
+                          </button>
+                      </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
-<!--Invoice Link-->
-<a href="{{ url_for('view_invoice', service_id=service.id) }}">
-    <button type="submit" class="btn btn-outline-success btn-medium rounded px-3">
-        Next
-    </button>
-</a>
+    <!--Invoice Link-->
+    <a href="{{ url_for('view_invoice', service_id=service.id) }}">
+        <button type="submit" class="btn btn-outline-success btn-medium rounded px-3">
+            Next
+        </button>
+    </a>
 
 {% endblock %}
 {% block scripts %}
-    {{ super() }}
-
-<!--    Spares search code-->
-        document.addEventListener("DOMContentLoaded", function () {
-
-        let searchBox = document.getElementById("searchBoxForSpare");
-        let resultsDiv = document.getElementById("searchResultsForSpare");
-
-        if (!searchBox) return;
-
-        searchBox.addEventListener("input", function() {
-
-            let query = this.value.trim();
-
-            if (query.length < 2) {
-                resultsDiv.innerHTML = "";
-                return;
-            }
-
-            fetch(`/search_spare?q=${query}&service_id={{ service.id }}`)
-                .then(res => res.text())
-                .then(html => {
-                    resultsDiv.innerHTML = html;   // ✅ ONLY THIS
-                })
-                .catch(err => console.error(err));
-
-            });
-
-        });
-
-<!--    Labour Search Code-->
-        const searchBox = document.getElementById("searchBoxForLabour");
-        const resultsDiv = document.getElementById("searchResultsForLabour");
-
-        searchBox.addEventListener("input", function () {
-            const query = this.value;
-            const serviceId = "{{ service.id }}";
-
-            if (query.length === 0) {
-                resultsDiv.innerHTML = "";
-                return;
-            }
-
-            fetch(`/search_labour?q=${query}&service_id=${serviceId}`)
-                .then(response => response.text())
-                .then(data => {
-                    resultsDiv.innerHTML = data;
-                });
-        });
-
-
-<!--    Additional Works Search Code-->
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const searchBox = document.getElementById("searchBoxForOSW");
-        const resultsDiv = document.getElementById("searchResultsForOSW");
-
-        if (!searchBox) return;
-
-        const serviceId = document
-            .getElementById("oswSection")
-            .dataset.serviceId;
-
-        searchBox.addEventListener("input", function () {
-
-            const query = this.value;
-
-            if (query.length < 2) {
-                resultsDiv.innerHTML = "";
-                return;
-            }
-
-            fetch(`/search_os_work?q=${query}&service_id=${serviceId}`)
-                .then(res => res.text())
-                .then(html => {
-                    resultsDiv.innerHTML = html;
-                });
-
-        });
-
-    });
-
+    <script src="{{ url_for('static', filename='js/service.js') }}"></script>
 {% endblock %}

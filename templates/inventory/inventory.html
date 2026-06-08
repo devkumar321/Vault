@@ -1,37 +1,110 @@
 {% extends "base.html" %}
 {% block title %}Inventory | Invento{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+{% endblock%}
 {% block content %}
-    <div>
-        {% if inventory %}
-        <table class="table table-hover table-bordered">
-            <thead class="cust-head">
-            <tr>
-                <th>Part Code</th>
-                <th>Part Name</th>
-                <th>HSN Code</th>
-                <th>Quantity</th>
-                <th>Price Per Piece</th>
-                <th>Total Value</th>
-<!--                <th></th>-->
-            </tr>
-            </thead>
-            <tbody class="cust-body">
-            {% for spare in inventory %}
-            <tr>
-                <td>{{ spare.part_code }}</td>
-                <td>{{ spare.part_description }}</td>
-                <td>{{ spare.hsn_code }}</td>
-                <td>{{ spare.quantity }}</td>
-                <td>{{ spare.price }}</td>
-                <td>{{ (spare.quantity * spare.price) }}</td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p>No data found.</p>
-        {% endif %}
-    </div>
 
+    <div class="wrapper">
+        <h3>Inventory</h3>
+        <form method="GET" class="row g-2 mb-3">
+
+            <div class="col-md-4">
+                <input
+                    type="text"
+                    name="search"
+                    class="form-control input-text"
+                    placeholder="Part Code / Description"
+                    value="{{ search }}"
+                >
+            </div>
+
+            <div class="col-md-2">
+                <select name="stock_filter" class="form-select selection-input">
+
+                    <option value="">All Stock</option>
+
+                    <option value="available"
+                        {% if stock_filter == 'available' %}selected{% endif %}>
+                        Available
+                    </option>
+
+                    <option value="low"
+                        {% if stock_filter == 'low' %}selected{% endif %}>
+                        Low Stock
+                    </option>
+
+                    <option value="out"
+                        {% if stock_filter == 'out' %}selected{% endif %}>
+                        Out of Stock
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="col-auto">
+                <button class="btn btn-success btn-sm search-btn">
+                    Search
+                </button>
+            </div>
+
+            <div class="col-auto">
+                <a href="{{ url_for('view_inventory') }}"
+                   class="btn btn-sm btn-outline-secondary clear-btn">
+                    Clear
+                </a>
+            </div>
+
+        </form>
+        <hr>
+
+        <div>
+            {% if inventory %}
+            <table class="table table-hover table-striped">
+                <thead class="cust-head">
+                <tr>
+                    <th>Part Code</th>
+                    <th>Part Name</th>
+                    <th>Quantity</th>
+                    <th>Purchased Price</th>
+                    <th>MRP</th>
+                    <th>Total Value</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody class="cust-body">
+                {% for spare in inventory %}
+                <tr>
+                    <td>{{ spare.part_code }}</td>
+                    <td>{{ spare.part_description }}</td>
+                    <td>{{ spare.quantity }}</td>
+                    <td>{{ spare.purchase_price }}</td>
+                    <td>{{ spare.price }}</td>
+                    <td>{{ (spare.quantity * spare.price) }}</td>
+                    <td>
+                        {% if spare.quantity > 1 and spare.quantity < 5 %}
+                            <span class="text-warning fw-bold">low</span>
+                        {% elif spare.quantity <= 0 %}
+                            <span class="text-danger fw-bold">Out</span>
+                        {% elif spare.quantity > 0 %}
+                            <span class="text-success fw-bold">Available</span>
+                        {% endif %}
+
+                    </td>
+                    <td>
+                        <span class="badge bg-primary">
+                            Edit
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>No data found.</p>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}
 {% block scripts %}{% endblock %}

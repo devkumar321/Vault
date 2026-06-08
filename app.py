@@ -3,7 +3,7 @@ from flask_login import LoginManager, logout_user, login_required, login_user, U
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import Integer, String, Text, or_, Date, Float, func
+from sqlalchemy import Integer, String, Text, or_, Date, Float, func, ForeignKey
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship, DeclarativeBase
 from num2words import num2words
@@ -72,7 +72,6 @@ class ServiceLog(db.Model):
     gst_number : Mapped[str] = mapped_column(String(50), nullable=True)
     vehicle_reading : Mapped[str] = mapped_column(String(50))
     technician : Mapped[str] = mapped_column(String(50))
-    vehicle_complaints : Mapped[str] = mapped_column(Text)
     jobcard_no: Mapped[str] = mapped_column(String(50), unique=True, nullable=True)
 
     invoice = relationship("InvoiceRecord", back_populates="service", uselist=False)
@@ -239,6 +238,7 @@ class Spare(db.Model):
     part_description: Mapped[str] = mapped_column(String(100))
     hsn_code: Mapped[str] = mapped_column(String(20), nullable=True)
     quantity: Mapped[int] = mapped_column(Integer)
+    purchase_price: Mapped[float] = mapped_column(Float, nullable=True, default=0.0)
     price: Mapped[float] = mapped_column(Float)
 
 # Labour table
@@ -393,7 +393,6 @@ class ServiceAdditionalWork(db.Model):
             self.work_taxable_value
         )
 
-
 # Invoice Record
 class InvoiceRecord(db.Model):
     __tablename__ = "invoice_record"
@@ -414,6 +413,20 @@ class InvoiceRecord(db.Model):
 
 
     service = relationship("ServiceLog", back_populates="invoice")
+
+# Stock Inward
+class StockInward(db.Model):
+    __tablename__ = "stock_inward"
+
+    id : Mapped[int] = mapped_column(Integer, primary_key=True)
+    spare_id : Mapped[int] = mapped_column(db.Integer, db.ForeignKey("spare.id"))
+    quantity_received : Mapped[int] = mapped_column(Integer)
+    purchase_price : Mapped[float] = mapped_column(Float)
+    supplier : Mapped[str] = mapped_column(String(150))
+    inward_date : Mapped[datetime] = mapped_column(Date)
+
+    spare = db.relationship("Spare", backref="stock_entries")
+
 
 # =============================
 #       HELPER FUNCTIONS
@@ -518,7 +531,6 @@ def add_service():
         chassis_number = request.form['chassis_number'].upper()
         vehicle_reading = request.form['vehicle_reading']
         technician = request.form['technician'].title()
-        vehicle_complaints = request.form['vehicle_complaints'].title()
         address = request.form['address'].title()
         gst_number = request.form['gst_number'].upper()
 
@@ -534,7 +546,6 @@ def add_service():
             gst_number=gst_number,
             vehicle_reading=vehicle_reading,
             technician=technician,
-            vehicle_complaints=vehicle_complaints,
         )
         db.session.add(new_service)
         db.session.flush()
@@ -561,6 +572,7 @@ def add_spare():
         part_description = request.form['part_description'].title()
         hsn_code = request.form['hsn_code']
         quantity = request.form['quantity']
+        purchase_price = request.form['purchase_price']
         price = request.form['price']
 
         # Checks if the spare details are in the database
@@ -575,6 +587,7 @@ def add_spare():
             part_description=part_description,
             hsn_code=hsn_code,
             quantity=quantity,
+            purchase_price=purchase_price,
             price=price,
         )
         db.session.add(new_spare)
@@ -792,7 +805,45 @@ def add_vehicle_os_work(service_id):
     return render_template('services/show_vehicle_details.html', service=service)
 
 
-# =========================== Import Routes ================================
+# =========================== Stock Inwards and outwards Routes ================================
+# Stock Inward
+@app.route('/stock_inward', methods=['GET', 'POST'])
+@login_required
+def stock_inward():
+    spares = Spare.query.order_by(Spare.part_description).all()
+
+    if request.method == 'POST':
+
+        spare_id = request.form['spare_id']
+        quantity = int(request.form['quantity'])
+        purchase_price = float(request.form['purchase_price'])
+        supplier = request.form['supplier']
+        inward_date = datetime.strptime(request.form['inward_date'], '%Y-%m-%d').date()
+
+        stock = StockInward(
+            spare_id=spare_id,
+            quantity=quantity,
+            purchase_price=purchase_price,
+            supplier=supplier,
+            inward_date=inward_date
+        )
+
+        db.session.add(stock)
+
+        # Update Inventory quantity
+        spare = Spare.query.get(spare_id)
+        spare.quantity += quantity
+
+        db.session.commit()
+
+        flash("Stock inward added successfully.", category="success")
+        return redirect(url_for('view_inventory'))
+
+    return render_template('inventory/stock_inward.html', spares=spares)
+
+
+# =========================== Bulk Adding Data Routes ================================
+# Spares adding route
 @app.route('/import_spares', methods=['POST'])
 @login_required
 def import_spares():
@@ -856,6 +907,7 @@ def import_spares():
 
         return render_template('inventory/add_spare.html')
 
+# Customer adding route
 @app.route('/import_customers', methods=['POST'])
 @login_required
 def import_customers():
@@ -909,6 +961,74 @@ def import_customers():
             flash(f"Import failed: {str(e)}", category="danger")
 
         return redirect(url_for('view_customers'))
+
+# Spares inward Adding Route
+@app.route('/import_stock_inward', methods=['POST'])
+@login_required
+def import_stock_inward():
+
+    file = request.files.get('file')
+
+    if not file:
+        flash("Please select a file.", "warning")
+        return redirect(url_for('stock_inward'))
+
+    try:
+
+        df = pd.read_excel(file)
+
+        imported = 0
+        skipped = 0
+
+        for _, row in df.iterrows():
+
+            inward_date = pd.to_datetime(row['Inward Date']).date()
+
+            part_code = str(
+                row['Part Code']
+            ).strip().upper()
+
+            spare = Spare.query.filter_by(
+                part_code=part_code
+            ).first()
+
+            if not spare:
+                skipped += 1
+                continue
+
+            qty = int(row['Quantity Received'])
+            purchase_price = float(row['Purchase Price'])
+
+            inward = StockInward(
+                spare_id=spare.id,
+                quantity_received=qty,
+                purchase_price=purchase_price,
+                supplier=str(row['Supplier']).strip(),
+                inward_date=inward_date,
+            )
+
+            db.session.add(inward)
+
+            # Update inventory quantity
+            spare.quantity += qty
+            spare.purchase_price = purchase_price
+
+            imported += 1
+
+        db.session.commit()
+
+        flash(
+            f"{imported} stock entries imported successfully. "
+            f"{skipped} items skipped.",
+            "success"
+        )
+
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Import failed: {e}", "danger")
+
+    return redirect(url_for('view_inventory'))
+
 # =========================== Deletion Routes ================================
 # vehicle-spare deletion route
 @app.route('/delete_vehicle_spare/<int:item_id>/<int:service_id>', methods=['POST'])
@@ -1067,6 +1187,42 @@ def search_customer():
 
     return jsonify({"found": False, "redirect": url_for("add_customer")})
 
+# Search spares in the inventory
+@app.route('/search_inventory', methods=['GET', 'POST'])
+@login_required
+def search_inventory():
+    search = request.args.get("search", "").strip().upper()
+    stock_filter = request.args.get("stock_filter", "")
+
+    query = Spare.query
+    if search:
+        query = query.filter(
+            or_(
+                Spare.part_code.ilike(f"%{search}%"),
+                Spare.part_description.ilike(f"%{search}%")
+            )
+        )
+
+    if stock_filter == 'low':
+        query = query.filter(Spare.quantity.between(1, 5))
+
+    elif stock_filter == 'out':
+        query = query.filter(Spare.quantity <= 0)
+
+    elif stock_filter == 'available':
+        query = query.filter(Spare.quantity > 0)
+
+    spares = query.order_by(Spare.part_description).all()
+
+    return render_template("inventory/inventory.html",
+                           spares=spares,
+                           search=search,
+                           stock_filter=stock_filter,
+        )
+
+
+
+
 # =========================== Displaying Routes =================================
 # View Employees route
 @app.route('/employees', methods=['GET', 'POST'])
@@ -1210,12 +1366,12 @@ def invoice_records():
 
     if from_date:
         query = query.filter(
-            InvoiceRecord.invoice_date >= datetime.strptime(from_date, "%d/%m/%Y").date()
+            InvoiceRecord.invoice_date >= datetime.strptime(from_date, "%d-%m-%Y").date()
         )
 
     if to_date:
         query = query.filter(
-            InvoiceRecord.invoice_date <= datetime.strptime(to_date, "%d/%m/%Y").date()
+            InvoiceRecord.invoice_date <= datetime.strptime(to_date, "%d-%m-%Y").date()
         )
 
     query = query.order_by(InvoiceRecord.invoice_no.desc())
@@ -1392,6 +1548,7 @@ def cancel_invoice(invoice_id):
     flash("Invoice cancelled successfully.", category="success")
     return redirect(url_for("invoice_records"))
 
+
 # =============================== Downloading Routes ==========================
 @app.route('/download_customer_template')
 def download_customer_template():
@@ -1452,6 +1609,28 @@ def download_spare_template():
         as_attachment=True,
         download_name="spare_template.xlsx"
     )
+
+@app.route('/download_inward_template')
+@login_required
+def download_inward_template():
+
+    df = pd.DataFrame({
+        'Part Code': ['B001'],
+        'Quantity Received': [10],
+        'Purchase Price': [125.00],
+        'Supplier' : ['Avanish Motors'],
+        'Inward Date': ['2026-06-12']
+    })
+
+    file_path = "static/templates/stock_inward_template.xlsx"
+
+    df.to_excel(file_path, index=False)
+
+    return send_file(
+        file_path,
+        as_attachment=True
+    )
+
 
 # =============================== User Login/Logout Routes ==========================
 # LOGIN ROUTE

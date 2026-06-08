@@ -68,12 +68,12 @@
             <!-- Order Buttons -->
             <li class="mb-1">
                 <button class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed" data-bs-toggle="collapse" data-bs-target="#spares-collapse" aria-expanded="false">
-                    Spares
+                    Inventory
                 </button>
                 <div class="collapse" id="spares-collapse">
                     <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-4 small">
                         <li><a href="{{ url_for('add_spare') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Add Spare</a></li>
-                        <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Transaction</a></li>
+                        <li><a href="{{ url_for('stock_inward') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Stock Inward</a></li>
                         <li><a href="#" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Shipped</a></li>
                         <li><a href="{{ url_for('view_inventory') }}" class="link-body-emphasis d-inline-flex text-decoration-none rounded">Inventory</a></li>
                     </ul>
